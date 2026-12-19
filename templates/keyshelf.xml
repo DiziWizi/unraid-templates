@@ -1,0 +1,38 @@
+<Container version="2">
+  <Name>KeyShelf</Name>
+  <Repository>ghcr.io/diziwizi/keyshelf:latest</Repository>
+  <Registry>https://github.com/users/DiziWizi/packages/container/package/keyshelf</Registry>
+  <Network>bridge</Network>
+  <Privileged>false</Privileged>
+  <Support>https://github.com/DiziWizi/unraid-templates/issues</Support>
+  <Project>https://github.com/DiziWizi/unraid-templates</Project>
+  <Overview>Spare game and software keys on a private shelf. Add keys, links or instructions, share them by link with optional PIN / name / approval gates, and reveal a key only when the recipient confirms Redeem. One Go binary + SQLite; codes are encrypted at rest and never shown in the list until redeemed. Admin password is printed once to the container log on first boot. On start the container runs as root briefly to chown /data to PUID:PGID, then drops privileges to that user.</Overview>
+  <Category>Network:Web Tools:Utilities</Category>
+  <WebUI>http://[IP]:[PORT:8080]/</WebUI>
+  <TemplateURL>https://raw.githubusercontent.com/DiziWizi/unraid-templates/main/templates/keyshelf.xml</TemplateURL>
+  <Icon>https://raw.githubusercontent.com/DiziWizi/unraid-templates/main/keyshelf-icon.png</Icon>
+  <ReadMe>https://raw.githubusercontent.com/DiziWizi/unraid-templates/main/README.md</ReadMe>
+  <ExtraSearchTerms>keys game keys steam spare keys gift keys key sharing key shelf share links</ExtraSearchTerms>
+  <Requires>Writable appdata folder; the container starts as root briefly to chown /data to PUID:PGID, then drops privileges to that user. Container has no shell (distroless); read the first-boot admin password in the Docker tab logs.</Requires>
+  <ExtraParams>--log-driver json-file --log-opt max-size=10m --log-opt max-file=3 --user 0:0 --read-only --tmpfs /tmp --security-opt=no-new-privileges:true</ExtraParams>
+  <Changes>### 2026-12-19 — 0.3.6
+- PUID/PGID variables (default 99/100): container starts as root briefly, chowns /data to PUID:PGID, then drops privileges — no manual chown of appdata needed.
+- Docker log rotation (json-file, 10 MB × 3) via run options.
+- Image healthcheck (`keyshelf healthcheck`, DB-aware /healthz), version metadata, WAL checkpoint on shutdown.
+
+### 2026-12-19 — 0.3.5
+- Initial Unraid template: WebUI on 8080, /data appdata, UTC-style timezone (default Australia/Sydney), optional public base URL, reverse-proxy flag, optional secret, optional ntfy approval notifications.
+- Hardened run parameters matching docker-compose: read-only root, /tmp tmpfs, no-new-privileges.
+- Image on GHCR (linux/amd64 + linux/arm64), public.</Changes>
+  <Config Name="WebUI Port" Target="8080" Default="8080" Mode="tcp" Description="KeyShelf web interface. Admin at /admin, share links at /s/…" Type="Port" Display="always" Required="true" Mask="false">8080</Config>
+  <Config Name="Appdata" Target="/data" Default="/mnt/user/appdata/keyshelf" Mode="rw" Description="Persistent data: keyshelf.db and secret.key. On start the container chowns /data to PUID:PGID (root briefly, then drops privileges), so no manual chown is needed. Back up both files; without secret.key existing codes cannot be decrypted." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/keyshelf</Config>
+  <Config Name="PUID" Target="PUID" Default="99" Mode="" Description="User ID that owns the appdata files and runs KeyShelf (Unraid default 99 = nobody). The container starts as root only to chown /data to PUID:PGID, then drops to this user." Type="Variable" Display="always" Required="true" Mask="false">99</Config>
+  <Config Name="PGID" Target="PGID" Default="100" Mode="" Description="Group ID that owns the appdata files and runs KeyShelf (Unraid default 100 = users)." Type="Variable" Display="always" Required="true" Mask="false">100</Config>
+  <Config Name="Public Base URL" Target="KEYSHELF_BASE_URL" Default="" Mode="" Description="Public URL used when building share links, e.g. https://keys.example.com. Leave blank to infer from the request Host." Type="Variable" Display="always" Required="false" Mask="false"></Config>
+  <Config Name="Timezone" Target="KEYSHELF_TZ" Default="Australia/Sydney" Mode="" Description="IANA timezone for created/redeemed timestamps (expiry labels use each item's stored zone; Steam defaults to America/Los_Angeles)." Type="Variable" Display="always" Required="false" Mask="false">Australia/Sydney</Config>
+  <Config Name="Behind reverse proxy" Target="KEYSHELF_BEHIND_PROXY" Default="0" Mode="" Description="Set to 1 only behind a reverse proxy you control. Trusts X-Forwarded-Proto/For/Host and marks cookies Secure on HTTPS." Type="Variable" Display="advanced" Required="false" Mask="false">0</Config>
+  <Config Name="Encryption secret" Target="KEYSHELF_SECRET" Default="" Mode="" Description="Optional 32-byte base64 key (openssl rand -base64 32). If blank, a key is generated once into /data/secret.key. Changing or losing it makes existing codes unreadable." Type="Variable" Display="advanced" Required="false" Mask="true"></Config>
+  <Config Name="ntfy server URL" Target="KEYSHELF_NTFY_URL" Default="" Mode="" Description="Optional ntfy server base URL (e.g. https://ntfy.sh or your self-hosted ntfy). Requires ntfy topic. Used for best-effort approval-request notifications." Type="Variable" Display="advanced" Required="false" Mask="false"></Config>
+  <Config Name="ntfy topic" Target="KEYSHELF_NTFY_TOPIC" Default="" Mode="" Description="Optional ntfy topic (A-Z, a-z, 0-9, _ and -, 1-64 chars). On public ntfy.sh treat the topic like a password." Type="Variable" Display="advanced" Required="false" Mask="false"></Config>
+  <Config Name="ntfy token" Target="KEYSHELF_NTFY_TOKEN" Default="" Mode="" Description="Optional ntfy bearer token for protected topics. Never displayed in the UI or logs." Type="Variable" Display="advanced" Required="false" Mask="true"></Config>
+</Container>
