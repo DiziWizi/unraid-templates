@@ -1,53 +1,57 @@
 # DiziWizi's Unraid templates
 
-Community Applications templates maintained by DiziWizi. One repository, one `templates/*.xml` per app — new apps are added here as new XML files.
+Community Applications templates for self-hosted apps, maintained by DiziWizi. One repository, one `templates/*.xml` per app — new apps are added here as new templates.
 
 ## Apps
 
-| App | Template | Image | Notes |
-| --- | --- | --- | --- |
-| **KeyShelf** | [`templates/keyshelf.xml`](templates/keyshelf.xml) | `ghcr.io/diziwizi/keyshelf:latest` (public, `linux/amd64` + `linux/arm64`) | Private shelf for spare game/software keys; share by link with PIN/identifier/approval gates and reveal-on-redeem |
+| App | What it does | Documentation | Template | Image |
+| --- | --- | --- | --- | --- |
+| **KeyShelf** | Private shelf for spare game and software keys; share by link with PIN/identifier/approval gates and reveal-on-redeem | [KeyShelf docs](docs/apps/keyshelf.md) | [`templates/keyshelf.xml`](templates/keyshelf.xml) | `ghcr.io/diziwizi/keyshelf:latest` (public, amd64 + arm64) |
 
-## KeyShelf
+## Install from Community Apps (recommended)
 
-Unraid Docker template for **KeyShelf**, a private shelf for spare game and software keys that you share by link, with reveal-on-redeem and optional PIN / identifier / approval gates.
+1. In Unraid, open **Apps**, search for the app (e.g. **KeyShelf**), and click **Install**.
+2. Review the settings. Defaults are fine for most people: appdata goes under `/mnt/user/appdata/<app>` and `PUID`/`PGID` default to Unraid's `99` / `100`.
+3. Click **Apply** and wait for the container to start.
+4. Read the app's documentation (linked in the table above) for first-run steps — for KeyShelf, the generated admin password is printed once in the container log.
+5. Open the app's **WebUI** button.
 
-- Image: `ghcr.io/diziwizi/keyshelf:latest` (public, `linux/amd64` + `linux/arm64`)
-- Template: [`templates/keyshelf.xml`](templates/keyshelf.xml)
-- Existing Unraid installs: search **Apps** for *KeyShelf* once the template is in Community Applications, or add the raw template URL manually (**Docker → Add Container → Template**).
+If an app doesn't show up in Apps yet, use **Apps → Update Applications** to refresh the catalog; new templates appear after the next Community Applications catalog build.
 
-### What it does
+### Install without Community Apps (testing / manual)
 
-- Add keys one at a time or in bulk; link items and instruction-only items work too.
-- Share a list by link with optional **PIN**, **identifier**, and **approval** gates. Recipients confirm **Redeem** before a key is shown.
-- Keys are encrypted at rest (AES-256-GCM, argon2id for passwords); un-redeemed codes never appear in the list HTML or JSON.
-- Admin panel: inventory, shares, requests badge, platform manager, activity log, CSV import/export with masked preview, client-side QR codes, light/dark themes.
-- Optional ntfy notifications for new approval requests.
+Each template's raw URL can be used directly. For example, KeyShelf:
 
-### Before first start (important)
+`https://raw.githubusercontent.com/DiziWizi/unraid-templates/main/templates/keyshelf.xml`
 
-No manual chown is needed. The template starts the container as root briefly (`--user 0:0`), chowns `/data` (your appdata folder) to **PUID:PGID** (defaults `99:100`), then drops privileges to that user before the database or secret key is created. Set PUID/PGID in the template if you want a different owner.
+Either download the XML and save it as `/boot/config/plugins/dockerMan/templates-user/keyshelf.xml` on your Unraid server (then choose it in **Docker → Add Container → Template**), or recreate the container manually using the settings in the app's documentation.
 
-The container is read-only with `no-new-privileges`, and its `/data` folder ends up owned by PUID:PGID. On first boot the generated admin password is printed **once** to the container log (Docker tab → Logs). Sign in at `http://<server>:<port>/admin`, then change it in Settings.
+## Before you install
 
-Back up **both** `/mnt/user/appdata/keyshelf/keyshelf.db` and `secret.key` — without the secret, existing codes cannot be decrypted. Docker logs rotate automatically (json-file, 10 MB × 3) via the template's run options.
-
-### Template settings
-
-| Setting | Container | Notes |
-| --- | --- | --- |
-| WebUI Port | `8080/tcp` | Host port is chosen by Unraid |
-| Appdata | `/data` | Holds `keyshelf.db` + `secret.key`; chowned to PUID:PGID on start |
-| PUID | `PUID` | Owner UID for appdata and the running process; default `99` (nobody) |
-| PGID | `PGID` | Owner GID; default `100` (users) |
-| Public Base URL | `KEYSHELF_BASE_URL` | e.g. `https://keys.example.com` — needed for correct share links behind a proxy |
-| Timezone | `KEYSHELF_TZ` | Default `Australia/Sydney`; affects created/redeemed timestamps |
-| Behind reverse proxy | `KEYSHELF_BEHIND_PROXY` | `1` only behind a proxy you control |
-| Encryption secret | `KEYSHELF_SECRET` | Optional base64 32-byte key; otherwise generated to `/data/secret.key` |
-| ntfy server / topic / token | `KEYSHELF_NTFY_*` | Optional approval-request push notifications |
-
-The container is distroless and has no shell, so the Unraid Console button will not open an interactive shell; use **Logs** and the web UI. The image ships a Docker healthcheck (`keyshelf healthcheck` → DB-aware `/healthz`), and `/healthz` reports `{"ok":true,"version":"…"}`; `keyshelf version` prints the same version string.
+- **Appdata lives on your array** under `/mnt/user/appdata/<app>`. Back it up with Unraid's appdata backup (or copy the folder); each app's docs say exactly which files matter.
+- **Permissions (`PUID` / `PGID`)** — templates that support it handle ownership automatically on startup. If you change them from the defaults, use the UID/GID that owns your other appdata.
+- **Updates** — templates track the app's `:latest` image, so Unraid's normal **Update** flow picks up new versions. Check the app's docs/release notes before major upgrades.
+- **Secrets** — appdata folders often contain secrets (API keys, encryption keys, the app database). Treat backups like passwords and never paste share links, codes or tokens into a public issue.
 
 ## Support
 
-Open an issue in this repository for template problems. For app bugs or feature requests, include your Unraid version, the KeyShelf version (`/healthz` or release tag) and relevant container logs (never paste share links, codes or secrets).
+Open an issue in this repository for template problems (wrong setting, icon, install step). For app bugs or feature requests, include your Unraid version, the app version (shown in the UI or `/healthz` for KeyShelf) and relevant container logs — never paste secrets, share links or codes.
+
+## Adding a new app to this repository
+
+New apps are just new files in `templates/`, plus a documentation page and a row in the table above. The checklist and template skeleton are in [`docs/adding-an-app.md`](docs/adding-an-app.md).
+
+```text
+README.md                  # this landing page (apps index, install, support)
+LICENSE                    # MIT (repository contents)
+icon.svg                   # repository icon
+ca_profile.xml             # repository overview for Community Apps
+templates/<app>.xml        # one XML per Docker app
+<app>-icon.png             # 256×256 app icon
+docs/apps/<app>.md         # per-app documentation (linked from README + template ReadMe)
+docs/adding-an-app.md      # checklist for future templates
+```
+
+## License
+
+The contents of this repository (templates, metadata and documentation) are MIT licensed. Each application's own source code and image may have its own license.
