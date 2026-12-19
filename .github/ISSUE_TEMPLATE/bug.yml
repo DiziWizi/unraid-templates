@@ -1,0 +1,69 @@
+name: Bug report
+description: Report a problem with an Unraid template, its documentation or an install step.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Never paste share links, redeem codes, admin passwords, `secret.key`, `KEYSHELF_SECRET` or ntfy tokens into this issue.** Redact or remove them before pasting logs or screenshots.
+
+        This tracker covers templates and documentation in `DiziWizi/unraid-templates`. For app bugs, include your Unraid version, the app version and relevant container logs.
+  - type: dropdown
+    id: app
+    attributes:
+      label: App / area
+      options:
+        - KeyShelf (container install, settings, logs)
+        - KeyShelf (web UI or behaviour)
+        - Template repository or documentation
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: unraid_version
+    attributes:
+      label: Unraid version
+      description: Shown at the top of the Unraid WebUI or on Tools → System Info.
+      placeholder: e.g. 7.4.0
+    validations:
+      required: true
+  - type: input
+    id: app_version
+    attributes:
+      label: KeyShelf version
+      description: From `http://<server>:<port>/healthz` (the `version` field) or the release tag / template changelog.
+      placeholder: e.g. v0.3.7
+    validations:
+      required: true
+  - type: textarea
+    id: what_happened
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what actually happened. Include step-by-step reproduction if possible.
+      placeholder: Describe the problem...
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant container logs (redacted)
+      description: Docker → Logs for the KeyShelf container. Remove share links, tokens, codes, passwords and encryption secrets first.
+      render: text
+      placeholder: Paste redacted log lines here...
+  - type: input
+    id: screenshot
+    attributes:
+      label: Screenshot or link (optional)
+      description: Drag a screenshot into this issue, or link one. Make sure it contains no share links, codes or secrets.
+  - type: checkboxes
+    id: confirmations
+    attributes:
+      label: Confirmations
+      options:
+        - label: I have redacted share links, codes, admin passwords, `secret.key` / `KEYSHELF_SECRET` and ntfy tokens from this issue and any logs/screenshots.
+          required: true
+        - label: I checked the app documentation and Docker → Logs before reporting.
+          required: true
+        - label: This is not a security vulnerability report (those should be sent privately to the maintainer, not posted here).
+          required: true

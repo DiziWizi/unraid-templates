@@ -12,10 +12,17 @@
   <TemplateURL>https://raw.githubusercontent.com/DiziWizi/unraid-templates/main/templates/keyshelf.xml</TemplateURL>
   <Icon>https://raw.githubusercontent.com/DiziWizi/unraid-templates/main/keyshelf-icon.png</Icon>
   <ReadMe>https://raw.githubusercontent.com/DiziWizi/unraid-templates/main/docs/apps/keyshelf.md</ReadMe>
+  <Screenshot>https://raw.githubusercontent.com/DiziWizi/unraid-templates/main/docs/assets/keyshelf-share.png</Screenshot>
+  <Screenshot>https://raw.githubusercontent.com/DiziWizi/unraid-templates/main/docs/assets/keyshelf-admin.png</Screenshot>
   <ExtraSearchTerms>keys game keys steam spare keys gift keys key sharing key shelf share links</ExtraSearchTerms>
   <Requires>Writable appdata folder; the container starts as root briefly to chown /data to PUID:PGID, then drops privileges to that user. Container has no shell (distroless); read the first-boot admin password in the Docker tab logs.</Requires>
   <ExtraParams>--log-driver json-file --log-opt max-size=10m --log-opt max-file=3 --user 0:0 --read-only --tmpfs /tmp --security-opt=no-new-privileges:true</ExtraParams>
-  <Changes>### 2026-12-19 — 0.3.6
+  <Changes>### 2026-12-20 — docs and screenshots
+- Per-app documentation (`docs/apps/keyshelf.md`) is now the template ReadMe; added share/admin screenshots (also exposed as Screenshot metadata).
+- Repository README is now a landing page with an apps index; added an adding-an-app guide for future templates.
+- Template runtime settings are unchanged from 0.3.6.
+
+### 2026-12-19 — 0.3.6
 - PUID/PGID variables (default 99/100): container starts as root briefly, chowns /data to PUID:PGID, then drops privileges — no manual chown of appdata needed.
 - Docker log rotation (json-file, 10 MB × 3) via run options.
 - Image healthcheck (`keyshelf healthcheck`, DB-aware /healthz), version metadata, WAL checkpoint on shutdown.

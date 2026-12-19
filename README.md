@@ -49,7 +49,9 @@ ca_profile.xml             # repository overview for Community Apps
 templates/<app>.xml        # one XML per Docker app
 <app>-icon.png             # 256×256 app icon
 docs/apps/<app>.md         # per-app documentation (linked from README + template ReadMe)
+docs/assets/<app>-*.png    # screenshots embedded in the app doc / template <Screenshot> tags
 docs/adding-an-app.md      # checklist for future templates
+.github/ISSUE_TEMPLATE/    # bug report form (asks for Unraid + app version + logs)
 ```
 
 ## License

@@ -6,6 +6,16 @@ KeyShelf is a small private shelf for spare game and software keys. You add the 
 - Template: [`templates/keyshelf.xml`](../templates/keyshelf.xml)
 - Raw template URL (manual install): `https://raw.githubusercontent.com/DiziWizi/unraid-templates/main/templates/keyshelf.xml`
 
+## Screenshots
+
+![KeyShelf shared link — ticket list](../assets/keyshelf-share.png)
+
+*Recipient view of a shared link: each available key is a ticket with its own **Redeem** button. Redeeming asks for confirmation, then reveals the code; used and expired tickets move below.*
+
+![KeyShelf admin inventory](../assets/keyshelf-admin.png)
+
+*Admin inventory: composer at the top, availability counts and filters in the middle, and the ticket list below with share/row actions.*
+
 ## Quick start
 
 1. Unraid **Apps → search "KeyShelf" → Install**.

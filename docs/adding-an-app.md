@@ -7,11 +7,13 @@ This repository hosts one Community Applications template per app. Adding an app
 1. **Pick a short lowercase slug** (e.g. `keyshelf`, `myapp`). Use it consistently for the template filename, icon filename and docs filename.
 2. **Create `templates/<slug>.xml`** — start from an existing template in this repo (e.g. `templates/keyshelf.xml`) and keep the real structure (do not copy the Community Apps starter placeholders; the scanner rejects them).
 3. **Create `<slug>-icon.png`** at the repository root: 256×256 PNG, readable at small sizes.
-4. **Create `docs/apps/<slug>.md`** — use the section list below so every app's docs look the same.
-5. **Add a row to the Apps table in `README.md`** linking to the docs and the template.
-6. **Update `ca_profile.xml`** if the repository overview should mention the new app.
-7. **Validate before pushing:** open <https://ca.unraid.net/submit/new> and scan either a temporary copy of the repository or the new template change; fix any template warnings. Do not submit the temporary copy — scan only.
-8. **Push to `main`.** Community Applications picks up template/docs changes on the next catalog build; nothing needs resubmitting for an already-enabled repository.
+4. **Capture 1–2 screenshots** into `docs/assets/<slug>-share.png` and `<slug>-admin.png` (or similar names), embed them in the app doc, and add one `<Screenshot>raw URL</Screenshot>` tag per image in the template XML.
+5. **Create `docs/apps/<slug>.md`** — use the section list below so every app's docs look the same.
+6. **Add a row to the Apps table in `README.md`** linking to the docs and the template.
+7. **Update `ca_profile.xml`** if the repository overview should mention the new app.
+8. **Validate before pushing:** open <https://ca.unraid.net/submit/new> and scan either a temporary copy of the repository or the new template change; fix any template warnings. Do not submit the temporary copy — scan only.
+9. **Update `<Changes>` in the template XML** whenever you touch that template (one dated `### YYYY-MM-DD — summary` block at the top; keep user-facing detail in the app doc).
+10. **Push to `main`.** Community Applications picks up template/docs changes on the next catalog build; nothing needs resubmitting for an already-enabled repository.
 
 ## Template XML requirements
 
