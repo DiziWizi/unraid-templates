@@ -140,3 +140,47 @@ Approval only works on share links that also require an identifier gate.
 ## Support
 
 Open an issue in [DiziWizi/unraid-templates](https://github.com/DiziWizi/unraid-templates/issues) for template problems or doc fixes (include Unraid version, KeyShelf version from `/healthz`, and container logs). Never paste share links, codes, admin passwords, `secret.key` or `KEYSHELF_SECRET`.
+
+## Container and image file structure
+
+KeyShelf ships as a single static Go binary on a distroless base. There are no configuration files baked into the image and no shell — everything configurable is an environment variable, and everything persistent lives under `/data`.
+
+```text
+/  (read-only root filesystem at runtime)
+├── keyshelf                  # the whole application: static Go binary (ENTRYPOINT)
+│                             #   `keyshelf` serves; `keyshelf healthcheck` / `keyshelf version` are subcommands
+├── data/                     # VOLUME /data — the only persistent path
+│   ├── keyshelf.db           # SQLite database (items, shares, requests, events, admin hash)
+│   ├── keyshelf.db-wal       # SQLite write-ahead log (while running; folded into .db on clean stop)
+│   ├── keyshelf.db-shm       # SQLite shared-memory index (while running)
+│   └── secret.key            # generated on first start (mode 0600) unless KEYSHELF_SECRET is set
+├── tmp/                      # mounted as tmpfs at runtime (compose: tmpfs: /tmp; Unraid: --tmpfs /tmp)
+└── etc/…                     # distroless base only: CA certificates (/etc/ssl/certs), passwd/group for nonroot
+                              # no shell, no curl/wget, no package manager, no extra utilities
+```
+
+### Image facts
+
+| Property | Value |
+| --- | --- |
+| Base image | `gcr.io/distroless/static-debian12:nonroot` (minimal Debian 12 userland + CA certificates) |
+| Binary | `/keyshelf` — statically linked Go (`CGO_ENABLED=0`), stripped; version embedded at build time |
+| Platforms | `linux/amd64`, `linux/arm64` |
+| Download size | ≈ 7 MiB compressed (amd64 image layers; unpacked binary is ~15 MB) |
+| Default user | `nonroot:nonroot` (`65532:65532`). The Unraid template starts as `0:0` only to chown `/data` to `PUID:PGID`, then drops privileges before the DB is opened |
+| Ports | `8080/tcp` (HTTP; put HTTPS in front via a reverse proxy) |
+| Entrypoint | `["/keyshelf"]` |
+| Health check | `["CMD", "/keyshelf", "healthcheck"]` every 30 s (timeout 3 s, start period 5 s, 3 retries) |
+| Persistent volume | `/data` |
+| Logs | stdout/stderr (Docker `json-file` with 10 MB × 3 rotation via the template) |
+| Configuration | environment variables only — see [Settings](#settings); nothing lives outside `/data` |
+
+### Host ↔ container paths
+
+| Purpose | Container path | Unraid / Compose |
+| --- | --- | --- |
+| Appdata (database + encryption key) | `/data` | Unraid: `/mnt/user/appdata/keyshelf` (template default); Compose: named volume `keyshelf-data` |
+| Temporary files | `/tmp` | tmpfs (never persisted; safe to lose) |
+| Web UI / API | `8080/tcp` | Unraid: mapped host port; Compose: `8080:8080` |
+
+Because `/` is read-only at runtime, the container cannot write outside `/data` and `/tmp`; there is nothing else to back up or clean up. Backup and restore only `/data/keyshelf.db` and `/data/secret.key` (see [Data, backups and restore](#data-backups-and-restore)).
