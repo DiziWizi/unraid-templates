@@ -6,7 +6,7 @@ Community Applications templates for self-hosted apps, maintained by DiziWizi. O
 
 | App | What it does | Documentation | Template | Image |
 | --- | --- | --- | --- | --- |
-| **KeyShelf** | Private shelf for spare game and software keys; share by link with PIN/identifier/approval gates and reveal-on-redeem | [KeyShelf docs](docs/apps/keyshelf.md) | [`templates/keyshelf.xml`](templates/keyshelf.xml) | `ghcr.io/diziwizi/keyshelf:latest` (public, amd64 + arm64) |
+| **KeyShelf** | Private shelf for spare game and software keys; share by link with PIN/identifier/approval gates and reveal-on-redeem | [KeyShelf docs](https://github.com/DiziWizi/unraid-templates/blob/main/docs/apps/keyshelf.md) | [`templates/keyshelf.xml`](https://github.com/DiziWizi/unraid-templates/blob/main/templates/keyshelf.xml) | `ghcr.io/diziwizi/keyshelf:latest` (public, amd64 + arm64) |
 
 ## Install from Community Apps (recommended)
 
@@ -39,7 +39,7 @@ Open an issue in this repository for template problems (wrong setting, icon, ins
 
 ## Adding a new app to this repository
 
-New apps are just new files in `templates/`, plus a documentation page and a row in the table above. The checklist and template skeleton are in [`docs/adding-an-app.md`](docs/adding-an-app.md).
+New apps are just new files in `templates/`, plus a documentation page and a row in the table above. The checklist and template skeleton are in [`docs/adding-an-app.md`](https://github.com/DiziWizi/unraid-templates/blob/main/docs/adding-an-app.md).
 
 ```text
 README.md                  # this landing page (apps index, install, support)
