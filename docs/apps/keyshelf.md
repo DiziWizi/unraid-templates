@@ -257,6 +257,7 @@ docker start keyshelf
 | `keyshelf shares url` says `KEYSHELF_BASE_URL` is not set | Set **Public Base URL** in the template (e.g. `https://keys.example.com`). The offline `docker run` form needs `-e KEYSHELF_BASE_URL=…` too |
 | Shared link uses the wrong host or `localhost` | Set **Public Base URL** to your external URL and restart |
 | Login/share cookies don't stick behind a proxy | Set **Public Base URL** to `https://…` and **Behind reverse proxy** to `1` |
+| Login just returns to the login page (v0.5.0–v0.5.1) | Fixed in **v0.5.2**: update the container. Older builds marked the session cookie `Secure` whenever Public Base URL was `https://…`, so opening the Unraid WebUI button/LAN address over plain HTTP dropped the cookie. You can also open the public HTTPS URL instead |
 | Port already in use | Change the host port mapping in Unraid (container port stays `8080`) |
 | KeyShelf missing from Apps | Run **Apps → Update Applications**; newly added templates appear after the next Community Applications catalog build |
 | ntfy test fails | Check the server URL starts with `https://` (or `http://` for LAN), the topic is valid, and the optional token is correct. Test the topic from another device |
