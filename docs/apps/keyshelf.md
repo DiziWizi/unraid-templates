@@ -156,6 +156,16 @@ Approval only works on share links that also require an identifier gate. Since v
 - **Secrets:** webhook URLs and signing secrets are encrypted at rest using the app secret, masked in the UI and never logged. Back up `secret.key` with the database or stored webhooks cannot be decrypted.
 - **Delivery:** best-effort async; 8 s timeout, redirects disabled, one 429 retry (≤5 s), per-webhook status (`ok`/`failed` + short error + date) and audit events. Never sends codes, share tokens, claim cookies or secrets. Requests badge and polling remain the source of truth.
 
+## Apprise API destination (v0.6.5)
+
+**Settings → Webhooks** Type now includes **Apprise API** alongside Discord and Generic JSON, for administrators who run an [Apprise API](https://github.com/caronc/apprise-api) server (no Apprise runtime, SMTP, Slack or SMS is bundled in KeyShelf):
+
+- **Endpoint URL:** an http(s) Apprise API endpoint, either `/notify` (stateless; target URLs required) or `/notify/{key}` (saved Apprise configuration). No userinfo, query or fragment; host required; max 2048 characters.
+- **Apprise target URLs:** optional with `/notify/{key}`, required for `/notify`; one Apprise service URL per line or comma-separated (trimmed, up to 20 entries / 4096 chars, no control characters). The field is never echoed after saving; leave it blank when editing to keep saved target URLs.
+- **Secrets:** endpoint URLs and target URLs are encrypted at rest separately (endpoint with the existing webhook URL sealing, targets with an Apprise-specific AAD), never rendered after saving and never logged. Cards label the kind **Apprise** and show only the masked endpoint host, events and last status. Leave the endpoint URL blank when editing to keep the saved value.
+- **Payload:** JSON `{title, body, type[, urls]}` posted through the same 8 s / redirects-disabled / 4 KiB drain / one 429 retry transport as other webhooks, with no HMAC signature. `type` is `success` for redeems, `warning` for low stock and security lockouts, `failure` for out of stock, and `info` for everything else (including tests). `urls` is included only when target URLs are configured; the click URL is appended to the body if it is not already there. Discord formatting and the generic signing secret are ignored for Apprise entries.
+- **Delivery:** uses the existing schema v6 durable outbox, event checkboxes, quiet hours, retries/backoff, notification history and per-destination status. **Send test** renders as a normal Apprise notification. No codes, share tokens or claim cookies are sent.
+
 ## Browser notifications — page-open (v0.6.1)
 
 **Settings → Browser notifications** lets the admin enable system notifications on this browser/device (Enable: permission is requested only on click; Test; Turn off). While any KeyShelf admin page is open, enabled browsers poll every 30 s, update the Requests badge, and show a generic notification for new pending requests; clicking opens Requests. No offline cache or push subscription is used.

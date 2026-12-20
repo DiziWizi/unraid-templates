@@ -17,7 +17,11 @@
   <ExtraSearchTerms>keys game keys steam spare keys gift keys key sharing key shelf share links</ExtraSearchTerms>
   <Requires>Writable appdata folder; the container starts as root briefly to chown /data to PUID:PGID, then drops privileges to that user. Container has no shell (distroless); read the first-boot admin password in the Docker tab logs. Maintenance commands run via `docker exec keyshelf /keyshelf doctor|backup|reset-password|shares …` (offline `restore/rekey/vacuum` via a one-shot `docker run` after `docker stop keyshelf`).</Requires>
   <ExtraParams>--log-driver json-file --log-opt max-size=10m --log-opt max-file=3 --user 0:0 --read-only --tmpfs /tmp --security-opt=no-new-privileges:true</ExtraParams>
-  <Changes>### 2026-12-21 — 0.6.4 scheduled events + quiet hours
+  <Changes>### 2026-12-21 — 0.6.5 Apprise API destination
+- Settings → Webhooks adds an Apprise API destination kind: validated http(s) `/notify` or `/notify/{key}` endpoint plus optional/required target service URLs (comma or newline separated, 20 entries/4096 chars max). Endpoint and target URLs are sealed separately at rest, masked to host only, never rendered after saving; blank on edit keeps saved values.
+- Apprise receives JSON `{title, body, type[, urls]}` via the existing transport (8 s timeout, redirects off, one 429 retry, sanitized errors, no HMAC); types map redeem to success, low stock/security to warning, out of stock to failure, others to info. Uses the existing outbox, event routing, quiet hours, history and test button. No SMTP/Slack/SMS, no new dependencies; schema stays v6; no migration.
+
+### 2026-12-21 — 0.6.4 scheduled events + quiet hours
 - Share expiry alerts: one `share.expired` audit/notification when an active share passes its expiry (Lifecycle group; creates Link/From/time and admin share click, no token; cursor baseline skips old expired links and catches up downtime).
 - Optional approval reminders after 1–168 hours for pending requests (one per request via the Request group, clicks `/admin/requests`, no code/token).
 - Settings → Quiet hours (off by default; HH:MM start/end in the container timezone, overnight/DST-safe) holds non-urgent share/stock/digest alerts until the window ends via the durable outbox (survives restart, events kept), while requests, reminders, redemptions, lockouts and tests bypass. Discord/generic/ntfy and browser feed updated; schema stays v6; no migration or new channel (Apprise is next).
