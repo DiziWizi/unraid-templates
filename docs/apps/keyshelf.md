@@ -78,6 +78,7 @@ Unraid shows the first four under the normal view; the rest are under **Show mor
 | ntfy server URL | `KEYSHELF_NTFY_URL` | empty | Optional; e.g. `https://ntfy.sh` or your self-hosted ntfy |
 | ntfy topic | `KEYSHELF_NTFY_TOPIC` | empty | Required with the server URL; on public ntfy.sh treat the topic like a password |
 | ntfy token | `KEYSHELF_NTFY_TOKEN` | empty | Optional bearer token for protected topics; never shown in the UI or logs |
+| Web Push VAPID subject | `KEYSHELF_VAPID_SUBJECT` | empty (`mailto:keyshelf@localhost`) | Optional contact subject for closed-tab Web Push VAPID (`mailto:you@example.com` or `https://…`). Some push services reject an invalid subject |
 
 ### Permissions (no manual chown)
 
@@ -117,12 +118,12 @@ That writes a consistent `VACUUM INTO` snapshot to `/mnt/user/appdata/keyshelf/b
 docker stop keyshelf
 docker run --rm --user 0:0 -e PUID=99 -e PGID=100 \
   -v /mnt/user/appdata/keyshelf:/data \
-  ghcr.io/diziwizi/keyshelf:v0.5.0 \
+  ghcr.io/diziwizi/keyshelf:v0.6.6 \
   restore /data/backups/keyshelf-YYYYMMDD-HHMMSS.db --force
 docker start keyshelf
 ```
 
-`restore` refuses without `--force`, checks the backup's integrity, schema version (backups from schema versions 1–5 are accepted; current v0.5.0 is schema 5, and older backups migrate automatically on next start) and that the current secret decrypts it (canary check — restore the matching `secret.key` / `KEYSHELF_SECRET` first if it does not), writes a safety copy to `/data/backups/pre-restore-…/` and replaces the database atomically. If you prefer by hand: stop the container, replace `keyshelf.db` and `secret.key` in the appdata folder with your backup copies (remove stale `keyshelf.db-wal`/`keyshelf.db-shm`), then start it. To move to another server, copy the same files and keep **Public Base URL** the same so existing share links still resolve.
+`restore` refuses without `--force`, checks the backup's integrity, schema version (backups from schema versions 1–7 are accepted; current v0.6.6 is schema 7, and older backups migrate automatically on next start) and that the current secret decrypts it (canary check — restore the matching `secret.key` / `KEYSHELF_SECRET` first if it does not), writes a safety copy to `/data/backups/pre-restore-…/` and replaces the database atomically. If you prefer by hand: stop the container, replace `keyshelf.db` and `secret.key` in the appdata folder with your backup copies (remove stale `keyshelf.db-wal`/`keyshelf.db-shm`), then start it. To move to another server, copy the same files and keep **Public Base URL** the same so existing share links still resolve.
 
 ## Reverse proxy and public URL
 
@@ -171,6 +172,15 @@ Approval only works on share links that also require an identifier gate. Since v
 **Settings → Browser notifications** lets the admin enable system notifications on this browser/device (Enable: permission is requested only on click; Test; Turn off). While any KeyShelf admin page is open, enabled browsers poll every 30 s, update the Requests badge, and show a generic notification for new pending requests; clicking opens Requests. No offline cache or push subscription is used.
 
 On approval-required links, the **Waiting for approval** page offers **Notify me when approved**; while that page stays open, an approved/denied/ended decision shows a browser notification before reloading. Works on desktop and Android browsers with permission over HTTPS/localhost; regular iPhone/iPad Safari tabs do not support browser notifications (ntfy/webhooks cover closed-page alerts). No codes, tokens, identifiers or item titles appear in notification text.
+
+## Closed-tab Web Push (v0.6.6)
+
+**Settings → Browser notifications → Background push (closed tab)** adds standards-based Web Push (RFC 8291 `aes128gcm` + RFC 8292 VAPID, built into KeyShelf with no extra container or push server). Enable background push on a device to register the service worker and subscribe this browser/device to new access requests and approval reminders while no KeyShelf tab is open; **Test push** queues a test through the durable outbox; **Disable background push** unsubscribes that browser. Permission is requested only when you click. iPhone/iPad require **Add to Home Screen (iOS 16.4+)** for Web Push; regular Safari tabs keep page-open alerts and polling as fallback.
+
+- **Recipients:** on approval-required links the **Waiting for approval** page's **Notify me when approved** button now registers a closed-tab push subscription tied to that request (using the share link and request cookie). The page then shows **Notifications on — you can close this page.** with **Turn off notifications**. On approve/deny the recipient gets a generic approval/denial push; its click opens the share page. No codes or identifiers are included.
+- **Scope:** background push delivers new access requests and approval reminders (plus recipient approve/deny decisions). The broader page-open event groups (share views/revokes, stock, security) remain page-open only. ntfy, webhooks and Apprise remain available for other closed-page alerts.
+- **Secrets:** subscription endpoints and browser keys are encrypted at rest; the VAPID private key is sealed and never shown. Set `KEYSHELF_VAPID_SUBJECT` (mailto: or https:) to a real contact so push services do not reject the VAPID subject; the default is `mailto:keyshelf@localhost`.
+- **Upgrade:** schema v7 (transactional migration adds `push` delivery kind and `push_subscriptions`). Back up first as usual; backup/restore/doctor accept schema 1–7. Web Push requires HTTPS (or localhost) in the browser. Real Android Chrome / iPhone Home Screen delivery depends on the browser push service (FCM/APNs) and should be checked once manually after enabling.
 
 ## Notification events and browser polish (v0.6.3)
 
@@ -250,18 +260,18 @@ docker stop keyshelf
 # 2. one-shot maintenance container (same appdata, same PUID/PGID/env as the template)
 docker run --rm --user 0:0 -e PUID=99 -e PGID=100 \
   -v /mnt/user/appdata/keyshelf:/data \
-  ghcr.io/diziwizi/keyshelf:v0.5.0 \
+  ghcr.io/diziwizi/keyshelf:v0.6.6 \
   restore /data/backups/keyshelf-YYYYMMDD-HHMMSS.db --force
 
 #    rekey instead of restore:
 docker run --rm --user 0:0 -e PUID=99 -e PGID=100 \
   -v /mnt/user/appdata/keyshelf:/data \
-  ghcr.io/diziwizi/keyshelf:v0.5.0 rekey
+  ghcr.io/diziwizi/keyshelf:v0.6.6 rekey
 
 #    vacuum instead of restore:
 docker run --rm --user 0:0 -e PUID=99 -e PGID=100 \
   -v /mnt/user/appdata/keyshelf:/data \
-  ghcr.io/diziwizi/keyshelf:v0.5.0 vacuum
+  ghcr.io/diziwizi/keyshelf:v0.6.6 vacuum
 
 # 3. start the server again
 docker start keyshelf
@@ -279,7 +289,7 @@ docker start keyshelf
     docker run --rm --user 0:0 -e PUID=99 -e PGID=100 \
       -e KEYSHELF_SECRET="<current env secret>" -e KEYSHELF_NEW_SECRET="$NEW" \
       -v /mnt/user/appdata/keyshelf:/data \
-      ghcr.io/diziwizi/keyshelf:v0.5.0 rekey
+      ghcr.io/diziwizi/keyshelf:v0.6.6 rekey
     # then set Encryption secret in the template to $NEW (remove KEYSHELF_NEW_SECRET) and start the container
     ```
     Env mode never writes `secret.key`.
