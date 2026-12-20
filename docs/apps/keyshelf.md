@@ -33,9 +33,13 @@ KeyShelf is a small private shelf for spare game and software keys. You add the 
 - Add keys one at a time or paste many at once; link-only and instruction-only items work too (for stores that have no redeemable code).
 - Share a list by link with optional **PIN**, **recipient name/identifier allowlist**, and **approval** gates. Gates can be combined.
 - Recipients confirm **Redeem** before a code is shown; the list never contains un-redeemed codes. Redeeming marks the key as taken for everyone else; an admin can make it available again.
+- Optional per-share **redeemer prompt** (off/optional/required) records who redeemed; admin inventory, share detail and activity show "by …".
+- Optional per-share **redemption caps** (max total and max per recipient); lowering a cap keeps existing redemptions. Per-recipient identity is an opaque browser cookie with a hashed-IP fallback — no raw IP or cookie value is stored.
+- Optional **ntfy** messages: approval requests, "notify me when a key is redeemed" per share, and an optional **expiry digest** (daily or weekly, keys expiring within 1–90 days). Messages never contain codes or tokens.
+- Settings → **Share defaults** (expiry, identifier/approval, redeemer prompt, notify, caps) prefill the share sheet.
+- Built-in platforms: Steam, GOG, Epic Games, EA, **Xbox**, **Nintendo**, plus custom ones. Single-item shares use a larger **hero** ticket layout; the app installs as a **PWA** (manifest + icons, no offline service worker).
 - Encrypted at rest (AES-256-GCM; argon2id for passwords/PINs).
 - Admin panel: inventory, shares, access-request badge with polling, platform manager, activity log, CSV import/export with masked preview, client-side QR codes, light/dark theme.
-- Optional **ntfy** notifications when a new approval request arrives.
 
 ## Requirements
 
@@ -110,12 +114,12 @@ That writes a consistent `VACUUM INTO` snapshot to `/mnt/user/appdata/keyshelf/b
 docker stop keyshelf
 docker run --rm --user 0:0 -e PUID=99 -e PGID=100 \
   -v /mnt/user/appdata/keyshelf:/data \
-  ghcr.io/diziwizi/keyshelf:v0.3.8 \
+  ghcr.io/diziwizi/keyshelf:v0.4.0 \
   restore /data/backups/keyshelf-YYYYMMDD-HHMMSS.db --force
 docker start keyshelf
 ```
 
-`restore` refuses without `--force`, checks the backup's integrity, schema version and that the current secret decrypts it (canary check — restore the matching `secret.key` / `KEYSHELF_SECRET` first if it does not), writes a safety copy to `/data/backups/pre-restore-…/` and replaces the database atomically. If you prefer by hand: stop the container, replace `keyshelf.db` and `secret.key` in the appdata folder with your backup copies (remove stale `keyshelf.db-wal`/`keyshelf.db-shm`), then start it. To move to another server, copy the same files and keep **Public Base URL** the same so existing share links still resolve.
+`restore` refuses without `--force`, checks the backup's integrity, schema version (backups from schema versions 1–4 are accepted; current v0.4.0 is schema 4, and older backups migrate automatically on next start) and that the current secret decrypts it (canary check — restore the matching `secret.key` / `KEYSHELF_SECRET` first if it does not), writes a safety copy to `/data/backups/pre-restore-…/` and replaces the database atomically. If you prefer by hand: stop the container, replace `keyshelf.db` and `secret.key` in the appdata folder with your backup copies (remove stale `keyshelf.db-wal`/`keyshelf.db-shm`), then start it. To move to another server, copy the same files and keep **Public Base URL** the same so existing share links still resolve.
 
 ## Reverse proxy and public URL
 
@@ -126,6 +130,8 @@ To share links outside your LAN, put KeyShelf behind HTTPS (Nginx Proxy Manager,
 
 The proxy must forward the original host and client address (for Nginx: `proxy_set_header Host $host;` and `proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;`). Keep `/admin` protected if the instance is internet-facing — KeyShelf itself has one admin login with rate limiting, but an extra proxy-level restriction or VPN is sensible.
 
+**SWAG (linuxserver.io):** use the ready-made subdomain template at [`docs/swag/keyshelf.subdomain.conf`](https://github.com/DiziWizi/unraid-templates/blob/main/docs/swag/keyshelf.subdomain.conf) — save it as `/mnt/user/appdata/swag/nginx/proxy-confs/keyshelf.subdomain.conf`, reload SWAG, point DNS at it, and set the two variables above. Match `$upstream_app` to your container name (Unraid default `KeyShelf`; compose `keyshelf`). Do not put forward-auth in front of the whole site if you use share links; SWAG’s `proxy.conf` already forwards the required headers.
+
 ## Optional: ntfy approval notifications
 
 If you enable approval gates on share links, KeyShelf can push a notification to [ntfy](https://ntfy.sh) when a recipient requests access:
@@ -135,7 +141,15 @@ If you enable approval gates on share links, KeyShelf can push a notification to
 3. In **Admin → Settings → Notifications**, check the status shows enabled and press **Send test notification**.
 4. Notifications are best-effort (queued, with a 10-minute cooldown per link and duplicate-request suppression). The **Requests** badge and the page polling remain the source of truth. Messages never include share tokens, codes, item titles or the ntfy token.
 
-Approval only works on share links that also require an identifier gate.
+Approval only works on share links that also require an identifier gate. Since v0.4.0 the same ntfy settings also deliver per-share redeem notifications and the optional expiry digest (see Sharing controls above); redeem/digest messages are queued without blocking the action and never include codes or tokens.
+
+## Sharing controls, defaults and expiry digest (v0.4.0)
+
+- **Redeemer prompt (per share):** Off, Optional or Required. The recipient's confirm sheet asks for a single-line name (max 80 characters); a satisfied identifier gate prefills it. Required is checked in the browser and again by the server. The answer is stored on the redemption and shown in admin inventory, share detail and Activity, preferring it over the gate identifier.
+- **Notify me when a key is redeemed (per share):** one best-effort ntfy message per successful redeem with the share label/owner, item title, platform, redeemer (or "someone") and display-timezone time. It never includes the code, share link or any token, and retries by the browser that already claimed the key do not notify again. Shows an inline hint when ntfy is not configured.
+- **Redemption caps (per share):** optional positive integers for **max total** and **max per recipient**; blank means unlimited. Caps are checked inside the redeem transaction and a capped attempt returns a limit message with no code. You can lower a cap below the current count — existing redemptions are grandfathered. At the total cap the page keeps any claimed key's reveal controls and disables Redeem; at the per-recipient cap only that recipient's Redeem buttons disable. **Make available again** (restore) deletes the redemption and releases the quota. Per-recipient identity is an opaque `ks_rcpt` browser cookie (about a year, HttpOnly) hashed with the instance secret; if cookies are unavailable the server hashes the client IP (trusted-proxy rules apply behind **Behind reverse proxy**). Only the hash is stored — never the raw IP or cookie value. Clearing cookies or changing networks changes the identity, so treat per-recipient caps as a courtesy limit; max total stays a hard limit. Legacy redemptions count toward max total only.
+- **Settings → Share defaults:** default link expiry (Never/1h/24h/7d/30d, initial 7 days; also used when a share is created without an explicit expiry), default identifier gate + label ("Name or email"), default require-approval (implies identifier), default redeemer prompt, default notify-on-redeem, and default caps. The share sheet prefills them; each share edit shows its own current values.
+- **Settings → Expiry digest:** off by default; lead days 1–90 (default 7); cadence daily at 09:00 or weekly on Monday at 09:00 in the container **Timezone**; shows ntfy status and the last sent period. It lists available keys expiring within the lead window, closest expiry first, up to 20 lines then "and N more", with dates in each key's stored timezone, via the existing ntfy queue. It includes no codes/tokens, is deduped per day/week in Settings, catches up on the next ~10-minute check if the container was down at 09:00, and skips cleanly (without recording a send) when ntfy is not configured or nothing is expiring.
 
 ## Health, logs and version
 
@@ -164,7 +178,7 @@ docker exec keyshelf /keyshelf shares url 3
 docker exec keyshelf /keyshelf shares revoke 3
 ```
 
-- **`doctor`** — read-only diagnosis: version, effective config (base URL set/unset, proxy, ntfy enabled — never values), appdata/`secret.key` owner and mode, database open + `PRAGMA integrity_check` + schema version + row counts, canary decrypt with the current secret, admin password present, server lock held. Prints `[ OK ]`, `[WARN]`, `[FAIL]` lines; exits `1` if anything is `FAIL`, otherwise `0` (warnings do not fail). It creates nothing (no secret, lock file, WAL or SHM), so it is safe to run any time. If you open a bug report, paste its output (it contains no secrets, share links or codes).
+- **`doctor`** — read-only diagnosis: version, effective config (base URL set/unset, proxy, ntfy enabled — never values), appdata/`secret.key` owner and mode, database open + `PRAGMA integrity_check` + schema version (4 in v0.4.0) + row counts, canary decrypt with the current secret, admin password present, server lock held. Prints `[ OK ]`, `[WARN]`, `[FAIL]` lines; exits `1` if anything is `FAIL`, otherwise `0` (warnings do not fail). It creates nothing (no secret, lock file, WAL or SHM), so it is safe to run any time. If you open a bug report, paste its output (it contains no secrets, share links or codes).
 - **`backup [--out DIR] [--with-secret]`** — consistent snapshot while the server runs (`VACUUM INTO`), integrity-checked, written to `/data/backups/keyshelf-YYYYMMDD-HHMMSS.db` (mode 0600, UTC timestamp, `-1` suffix if a file with that name exists). `--with-secret` also copies `secret.key` as `secret-<timestamp>.key` (0600) and warns that the pair decrypts every code. An env **Encryption secret** (`KEYSHELF_SECRET`) cannot be copied — the command warns and still succeeds; store that value yourself. `--out DIR` changes the directory (inside the container; keep it under `/data` or mount a volume).
 - **`reset-password`** — forgot the admin password? This generates a new random password, stores its argon2id hash, signs out every existing admin session/cookie, records `Password reset (CLI)` in Admin → Activity, and prints the new password **once** to your terminal. Sign in at `/admin/login` with it. It needs an existing database (it will not create one).
 - **`shares list`** — table of share links (id, label, state active/revoked/expired, item count, gates such as `pin`, `id (Email)`, `approval`, `expires 2027-01-02`, created date), newest first. No tokens.
@@ -182,18 +196,18 @@ docker stop keyshelf
 # 2. one-shot maintenance container (same appdata, same PUID/PGID/env as the template)
 docker run --rm --user 0:0 -e PUID=99 -e PGID=100 \
   -v /mnt/user/appdata/keyshelf:/data \
-  ghcr.io/diziwizi/keyshelf:v0.3.8 \
+  ghcr.io/diziwizi/keyshelf:v0.4.0 \
   restore /data/backups/keyshelf-YYYYMMDD-HHMMSS.db --force
 
 #    rekey instead of restore:
 docker run --rm --user 0:0 -e PUID=99 -e PGID=100 \
   -v /mnt/user/appdata/keyshelf:/data \
-  ghcr.io/diziwizi/keyshelf:v0.3.8 rekey
+  ghcr.io/diziwizi/keyshelf:v0.4.0 rekey
 
 #    vacuum instead of restore:
 docker run --rm --user 0:0 -e PUID=99 -e PGID=100 \
   -v /mnt/user/appdata/keyshelf:/data \
-  ghcr.io/diziwizi/keyshelf:v0.3.8 vacuum
+  ghcr.io/diziwizi/keyshelf:v0.4.0 vacuum
 
 # 3. start the server again
 docker start keyshelf
@@ -211,7 +225,7 @@ docker start keyshelf
     docker run --rm --user 0:0 -e PUID=99 -e PGID=100 \
       -e KEYSHELF_SECRET="<current env secret>" -e KEYSHELF_NEW_SECRET="$NEW" \
       -v /mnt/user/appdata/keyshelf:/data \
-      ghcr.io/diziwizi/keyshelf:v0.3.8 rekey
+      ghcr.io/diziwizi/keyshelf:v0.4.0 rekey
     # then set Encryption secret in the template to $NEW (remove KEYSHELF_NEW_SECRET) and start the container
     ```
     Env mode never writes `secret.key`.

@@ -8,7 +8,7 @@ body:
       value: |
         **Never paste share links, redeem codes, admin passwords, `secret.key`, `KEYSHELF_SECRET` or ntfy tokens into this issue.** Redact or remove them before pasting logs or screenshots.
 
-        This tracker covers templates and documentation in `DiziWizi/unraid-templates`. For app bugs, include your Unraid version, the app version and relevant container logs. KeyShelf 0.3.8+ can produce a redacted diagnosis with `docker exec keyshelf /keyshelf doctor` — its output contains no secrets, share links or codes and can be pasted here (review it first if you prefer).
+        This tracker covers templates and documentation in `DiziWizi/unraid-templates`. For app bugs, include your Unraid version, the app version and relevant container logs. KeyShelf 0.3.8+ (including 0.4.0) can produce a redacted diagnosis with `docker exec keyshelf /keyshelf doctor` — its output contains no secrets, share links or codes and can be pasted here (review it first if you prefer).
   - type: dropdown
     id: app
     attributes:
@@ -33,7 +33,7 @@ body:
     attributes:
       label: KeyShelf version
       description: From `http://<server>:<port>/healthz` (the `version` field) or the release tag / template changelog.
-      placeholder: e.g. v0.3.7
+      placeholder: e.g. v0.4.0
     validations:
       required: true
   - type: textarea

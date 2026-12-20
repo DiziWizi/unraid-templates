@@ -6,7 +6,17 @@ Community Applications templates for self-hosted apps, maintained by DiziWizi. O
 
 | App | What it does | Documentation | Template | Image |
 | --- | --- | --- | --- | --- |
-| **KeyShelf** | Private shelf for spare game and software keys; share by link with PIN/identifier/approval gates and reveal-on-redeem | [KeyShelf docs](https://github.com/DiziWizi/unraid-templates/blob/main/docs/apps/keyshelf.md) | [`templates/keyshelf.xml`](https://github.com/DiziWizi/unraid-templates/blob/main/templates/keyshelf.xml) | `ghcr.io/diziwizi/keyshelf:latest` (public, amd64 + arm64) |
+| **KeyShelf** | Private shelf for spare game and software keys; share by link with PIN/identifier/approval gates, redeemer prompt, optional redemption caps, notify-on-redeem, expiry digest and reveal-on-redeem | [KeyShelf docs](https://github.com/DiziWizi/unraid-templates/blob/main/docs/apps/keyshelf.md) | [`templates/keyshelf.xml`](https://github.com/DiziWizi/unraid-templates/blob/main/templates/keyshelf.xml) | `ghcr.io/diziwizi/keyshelf:latest` (public, amd64 + arm64) |
+
+### Recent highlights — KeyShelf 0.4.0
+
+- **Who redeemed:** optional per-share redeemer prompt (off / optional / required), prefilled from the identifier gate and shown in admin inventory, share detail and Activity.
+- **Notify on redeem:** per-share ntfy message on a successful redeem — best effort, no codes or tokens, never re-sent on a retry.
+- **Optional caps:** max total and max per recipient (blank = unlimited); lowering keeps existing redemptions, restoring a key releases the quota, and per-recipient identity uses a hashed browser cookie with a hashed-IP fallback (raw IP/cookie never stored).
+- **Settings → Share defaults:** prefill link expiry, identifier/approval gates, redeemer prompt, notify and caps in the share sheet.
+- **Optional expiry digest:** daily 09:00 or Monday 09:00 ntfy summary of keys expiring within 1–90 days (off by default; skipped when ntfy is unconfigured).
+- **Reach & polish:** installable PWA manifest + icons (no service worker), single-item hero share layout, and built-in Xbox and Nintendo redeem links.
+- **Upgrade:** schema v4 migrates automatically; back up first (`docker exec keyshelf /keyshelf backup --with-secret`). No new template settings are required.
 
 ## Install from Community Apps (recommended)
 
