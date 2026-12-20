@@ -118,12 +118,12 @@ That writes a consistent `VACUUM INTO` snapshot to `/mnt/user/appdata/keyshelf/b
 docker stop keyshelf
 docker run --rm --user 0:0 -e PUID=99 -e PGID=100 \
   -v /mnt/user/appdata/keyshelf:/data \
-  ghcr.io/diziwizi/keyshelf:v0.6.6 \
+  ghcr.io/diziwizi/keyshelf:v0.6.7 \
   restore /data/backups/keyshelf-YYYYMMDD-HHMMSS.db --force
 docker start keyshelf
 ```
 
-`restore` refuses without `--force`, checks the backup's integrity, schema version (backups from schema versions 1–7 are accepted; current v0.6.6 is schema 7, and older backups migrate automatically on next start) and that the current secret decrypts it (canary check — restore the matching `secret.key` / `KEYSHELF_SECRET` first if it does not), writes a safety copy to `/data/backups/pre-restore-…/` and replaces the database atomically. If you prefer by hand: stop the container, replace `keyshelf.db` and `secret.key` in the appdata folder with your backup copies (remove stale `keyshelf.db-wal`/`keyshelf.db-shm`), then start it. To move to another server, copy the same files and keep **Public Base URL** the same so existing share links still resolve.
+`restore` refuses without `--force`, checks the backup's integrity, schema version (backups from schema versions 1–7 are accepted; current v0.6.7 is schema 7, and older backups migrate automatically on next start) and that the current secret decrypts it (canary and every sealed value — items, share tokens, webhooks with nested values, ntfy, VAPID and push subscriptions — restore the matching `secret.key` / `KEYSHELF_SECRET` first if not), writes a safety copy to `/data/backups/pre-restore-…/` and replaces the database atomically. If you prefer by hand: stop the container, replace `keyshelf.db` and `secret.key` in the appdata folder with your backup copies (remove stale `keyshelf.db-wal`/`keyshelf.db-shm`), then start it. To move to another server, copy the same files and keep **Public Base URL** the same so existing share links still resolve.
 
 ## Reverse proxy and public URL
 
@@ -143,7 +143,7 @@ If you enable approval gates on share links, KeyShelf can push a notification to
 1. Set **ntfy server URL** and **ntfy topic** (and **ntfy token** if your topic is protected).
 2. Apply/restart the container.
 3. In **Admin → Settings → Notifications**, check the status shows enabled and press **Send test notification**.
-4. Notifications are best-effort (queued, with a 10-minute cooldown per link and duplicate-request suppression). The **Requests** badge and the page polling remain the source of truth. Messages never include share tokens, codes, item titles or the ntfy token.
+4. Notifications use the durable outbox (retries/backoff/dead-lettering, survives restarts) with a per-link 10-minute approval cooldown, durable duplicate-request suppression and admin links built only from **Public Base URL** (omitted when unset). The **Requests** badge and the page polling remain the source of truth. Messages never include share tokens, codes, item titles or the ntfy token.
 
 Approval only works on share links that also require an identifier gate. Since v0.4.0 the same ntfy settings also deliver per-share redeem notifications and the optional expiry digest (see Sharing controls above); redeem/digest messages are queued without blocking the action and never include codes or tokens.
 
@@ -155,7 +155,7 @@ Approval only works on share links that also require an identifier gate. Since v
 - **Generic JSON:** POST `{event,title,body,url,at,data}` with optional HMAC-SHA256 `X-KeyShelf-Signature` (set a signing secret).
 - **Events:** access requests, key redeemed (per-share notify toggle still applies), expiry digest, plus v0.6.3 groups: share first viewed, share revoked, stock low/out of stock and security lockouts (admin login/PIN). Each destination has its own checkboxes; legacy webhooks keep the new groups off until edited. Buttons deep-link to admin pages (`Review requests`, `Open share`, `Open inventory`, `Open Settings`, `Open sign-in`).
 - **Secrets:** webhook URLs and signing secrets are encrypted at rest using the app secret, masked in the UI and never logged. Back up `secret.key` with the database or stored webhooks cannot be decrypted.
-- **Delivery:** best-effort async; 8 s timeout, redirects disabled, one 429 retry (≤5 s), per-webhook status (`ok`/`failed` + short error + date) and audit events. Never sends codes, share tokens, claim cookies or secrets. Requests badge and polling remain the source of truth.
+- **Delivery:** durable outbox with retries/backoff/dead-lettering (admin history under `/admin/notifications`); 8 s timeout, redirects disabled, one 429 retry (≤5 s), per-webhook status (`ok`/`failed` + short error + date) and audit events. Outbound admin links use only **Public Base URL** and are omitted when unset. Never sends codes, share tokens, claim cookies or secrets. Requests badge and polling remain the source of truth.
 
 ## Apprise API destination (v0.6.5)
 
@@ -182,6 +182,12 @@ On approval-required links, the **Waiting for approval** page offers **Notify me
 - **Secrets:** subscription endpoints and browser keys are encrypted at rest; the VAPID private key is sealed and never shown. Set `KEYSHELF_VAPID_SUBJECT` (mailto: or https:) to a real contact so push services do not reject the VAPID subject; the default is `mailto:keyshelf@localhost`.
 - **Upgrade:** schema v7 (transactional migration adds `push` delivery kind and `push_subscriptions`). Back up first as usual; backup/restore/doctor accept schema 1–7. Web Push requires HTTPS (or localhost) in the browser. Real Android Chrome / iPhone Home Screen delivery depends on the browser push service (FCM/APNs) and should be checked once manually after enabling.
 
+## Maintenance and security fixes (v0.6.7)
+
+- **Rekey/doctor/restore completeness:** `keyshelf rekey`, `doctor` and `restore` now cover every sealed value — item codes, share tokens, the sealed `webhooks` document (and nested endpoint/signing-secret/Apprise target ciphertexts), sealed `ntfy` and `web_push_vapid` settings, and `push_subscriptions.subscription_ct`. `doctor` prints a `sealed values` check; `rekey` refuses with no partial rotation if any sealed value cannot decrypt; `restore` rejects backups with undecryptable sealed values, and config/settings decrypt correctly after rotation.
+- **Outbound notification links:** ntfy, webhook, Discord, Apprise, Web Push and scheduled/reminder/test messages build admin click links only from **Public Base URL** (`KEYSHELF_BASE_URL`), omitting them when unset; a spoofed request Host on a public share page cannot leak into outbound messages.
+- **Alerts/UX:** approval reminders now appear in the admin browser feed even with no external destination configured; page-open request/reminder alerts are suppressed while this browser has an active background push subscription and use matching `ks-request`/`ks-reminder` tags; explicit checkboxes let you clear a saved ntfy token, generic signing secret or Apprise target URLs (leaving the field blank still keeps them). Web Push endpoints require public https addresses, and shutdown cancels slow in-flight deliveries promptly while keeping queued rows durable. Schema stays v7; no new variables or image tag changes.
+
 ## Notification events and browser polish (v0.6.3)
 
 - **Per-destination events:** Settings → Webhooks and the ntfy form now have checkboxes for seven event groups: Access requests, Key redeemed, Expiry digest, Share first viewed, Share revoked, Stock low/out and Security lockouts. New webhook forms default lifecycle/stock/security on with share views and digest off; legacy saved webhooks and legacy/env-managed ntfy keep the new groups off until you tick them. Events with no subscribed destination are never queued.
@@ -198,7 +204,7 @@ On approval-required links, the **Waiting for approval** page offers **Notify me
 ## Sharing controls, defaults and expiry digest (v0.4.0)
 
 - **Redeemer prompt (per share):** Off, Optional or Required. The recipient's confirm sheet asks for a single-line name (max 80 characters); a satisfied identifier gate prefills it. Required is checked in the browser and again by the server. The answer is stored on the redemption and shown in admin inventory, share detail and Activity, preferring it over the gate identifier.
-- **Notify me when a key is redeemed (per share):** one best-effort ntfy message per successful redeem with the share label/owner, item title, platform, redeemer (or "someone") and display-timezone time. It never includes the code, share link or any token, and retries by the browser that already claimed the key do not notify again. Shows an inline hint when ntfy is not configured.
+- **Notify me when a key is redeemed (per share):** one durable-outbox notification per successful redeem with the share label/owner, item title, platform, redeemer (or "someone") and display-timezone time. It never includes the code, share link or any token, and retries by the browser that already claimed the key do not notify again. Shows an inline hint when no destination is configured; admin click links use only **Public Base URL** when set.
 - **Redemption caps (per share):** optional positive integers for **max total** and **max per recipient**; blank means unlimited. Caps are checked inside the redeem transaction and a capped attempt returns a limit message with no code. You can lower a cap below the current count — existing redemptions are grandfathered. At the total cap the page keeps any claimed key's reveal controls and disables Redeem; at the per-recipient cap only that recipient's Redeem buttons disable. **Make available again** (restore) deletes the redemption and releases the quota. Per-recipient identity is an opaque `ks_rcpt` browser cookie (about a year, HttpOnly) hashed with the instance secret; if cookies are unavailable the server hashes the client IP (trusted-proxy rules apply behind **Behind reverse proxy**). Only the hash is stored — never the raw IP or cookie value. Clearing cookies or changing networks changes the identity, so treat per-recipient caps as a courtesy limit; max total stays a hard limit. Legacy redemptions count toward max total only.
 - **Settings → Share defaults:** default link expiry (Never/1h/24h/7d/30d, initial 7 days; also used when a share is created without an explicit expiry), default identifier gate + label ("Name or email"), default require-approval (implies identifier), default redeemer prompt, default notify-on-redeem, and default caps. The share sheet prefills them; each share edit shows its own current values.
 - **Settings → Expiry digest:** off by default; lead days 1–90 (default 7); cadence daily at 09:00 or weekly on Monday at 09:00 in the container **Timezone**; shows ntfy status and the last sent period. It lists available keys expiring within the lead window, closest expiry first, up to 20 lines then "and N more", with dates in each key's stored timezone, via the existing ntfy queue. It includes no codes/tokens, is deduped per day/week in Settings, catches up on the next ~10-minute check if the container was down at 09:00, and skips cleanly (without recording a send) when ntfy is not configured or nothing is expiring.
@@ -260,18 +266,18 @@ docker stop keyshelf
 # 2. one-shot maintenance container (same appdata, same PUID/PGID/env as the template)
 docker run --rm --user 0:0 -e PUID=99 -e PGID=100 \
   -v /mnt/user/appdata/keyshelf:/data \
-  ghcr.io/diziwizi/keyshelf:v0.6.6 \
+  ghcr.io/diziwizi/keyshelf:v0.6.7 \
   restore /data/backups/keyshelf-YYYYMMDD-HHMMSS.db --force
 
 #    rekey instead of restore:
 docker run --rm --user 0:0 -e PUID=99 -e PGID=100 \
   -v /mnt/user/appdata/keyshelf:/data \
-  ghcr.io/diziwizi/keyshelf:v0.6.6 rekey
+  ghcr.io/diziwizi/keyshelf:v0.6.7 rekey
 
 #    vacuum instead of restore:
 docker run --rm --user 0:0 -e PUID=99 -e PGID=100 \
   -v /mnt/user/appdata/keyshelf:/data \
-  ghcr.io/diziwizi/keyshelf:v0.6.6 vacuum
+  ghcr.io/diziwizi/keyshelf:v0.6.7 vacuum
 
 # 3. start the server again
 docker start keyshelf
@@ -279,8 +285,8 @@ docker start keyshelf
 
 (If you changed PUID/PGID in the template, use your values instead of `99`/`100`. If the template has **Encryption secret** (`KEYSHELF_SECRET`) set, pass `-e KEYSHELF_SECRET=...` to the `docker run` line: `rekey` needs it as the old key and `restore` needs the same secret to decrypt the backup's canary. `vacuum` needs no secret or config.)
 
-- **`restore <backup.db> --force`** — replaces the live database with a validated backup. `--force` is mandatory. The backup must be a regular file, pass `PRAGMA integrity_check`, come from a supported schema and be encrypted with the **current** secret (its canary must decrypt) — a backup made before a `rekey`, or with a different `KEYSHELF_SECRET`, is refused with a “different secret” message and nothing changes; there is no bypass. Before replacing, it writes a safety copy of the current database (and `secret.key` when file-based) to `/data/backups/pre-restore-YYYYMMDD-HHMMSS/`. On success it prints the restored path, counts, the safety copy and “Next step: start the container”. Schema migrations run when the server starts.
-- **`rekey`** — rotates the encryption secret and re-encrypts every code and share token in one transaction, after writing `/data/backups/pre-rekey-YYYYMMDD-HHMMSS/` (database snapshot + old `secret.key`). Prints short sha256 fingerprints only (never the keys). Share URLs keep working because the token hash does not change. Two modes, driven by how the secret is configured:
+- **`restore <backup.db> --force`** — replaces the live database with a validated backup. `--force` is mandatory. The backup must be a regular file, pass `PRAGMA integrity_check`, come from a supported schema and be encrypted with the **current** secret (its canary and every sealed value must decrypt/validate) — a backup made before a `rekey`, with a different `KEYSHELF_SECRET`, or with a corrupt sealed value is refused with a clear message and nothing changes; there is no bypass. Before replacing, it writes a safety copy of the current database (and `secret.key` when file-based) to `/data/backups/pre-restore-YYYYMMDD-HHMMSS/`. On success it prints the restored path, counts, the safety copy and “Next step: start the container”. Schema migrations run when the server starts.
+- **`rekey`** — rotates the encryption secret and re-encrypts every sealed value (codes, share tokens, the sealed webhooks document with nested URL/signing-secret/Apprise targets, ntfy settings, VAPID key and push subscriptions) in one transaction, after writing `/data/backups/pre-rekey-YYYYMMDD-HHMMSS/` (database snapshot + old `secret.key`). It refuses safely with no partial rotation if any sealed value cannot decrypt. Prints short sha256 fingerprints only (never the keys). Share URLs keep working because the token hash does not change. Two modes, driven by how the secret is configured:
   - **File mode** (no **Encryption secret** in the template; the key lives in `secret.key`): `rekey` generates a new key and writes `/data/secret.key` atomically (mode 0600). Just run it offline and start the container. Admin sessions are signed with the secret, so sign in again afterwards.
   - **Env mode** (**Encryption secret** / `KEYSHELF_SECRET` is set in the template — it wins over `secret.key`): `rekey` refuses unless you also provide the new key in `KEYSHELF_NEW_SECRET` (base64 of 32 bytes, e.g. `openssl rand -base64 32`). Run once with both — the printed instructions tell you to put the new value into **Encryption secret** and remove `KEYSHELF_NEW_SECRET` — then Apply/restart the container:
     ```sh
@@ -289,7 +295,7 @@ docker start keyshelf
     docker run --rm --user 0:0 -e PUID=99 -e PGID=100 \
       -e KEYSHELF_SECRET="<current env secret>" -e KEYSHELF_NEW_SECRET="$NEW" \
       -v /mnt/user/appdata/keyshelf:/data \
-      ghcr.io/diziwizi/keyshelf:v0.6.6 rekey
+      ghcr.io/diziwizi/keyshelf:v0.6.7 rekey
     # then set Encryption secret in the template to $NEW (remove KEYSHELF_NEW_SECRET) and start the container
     ```
     Env mode never writes `secret.key`.
