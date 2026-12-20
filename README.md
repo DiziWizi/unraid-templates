@@ -13,7 +13,7 @@ Community Applications templates for self-hosted apps, maintained by DiziWizi. O
 1. In Unraid, open **Apps**, search for the app (e.g. **KeyShelf**), and click **Install**.
 2. Review the settings. Defaults are fine for most people: appdata goes under `/mnt/user/appdata/<app>` and `PUID`/`PGID` default to Unraid's `99` / `100`.
 3. Click **Apply** and wait for the container to start.
-4. Read the app's documentation (linked in the table above) for first-run steps — for KeyShelf, the generated admin password is printed once in the container log.
+4. Read the app's documentation (linked in the table above) for first-run steps — for KeyShelf, the generated admin password is printed once in the container log, and its **Maintenance commands** section covers `docker exec keyshelf /keyshelf doctor|backup|reset-password|shares …` plus offline `restore`/`rekey`/`vacuum`.
 5. Open the app's **WebUI** button.
 
 If an app doesn't show up in Apps yet, use **Apps → Update Applications** to refresh the catalog; new templates appear after the next Community Applications catalog build.

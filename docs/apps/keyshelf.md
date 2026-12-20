@@ -93,10 +93,29 @@ Everything persistent lives in the Appdata folder:
 | --- | --- |
 | `keyshelf.db` (+ `-wal`/`-shm` while running) | SQLite database: items, shares, requests, events, admin password hash |
 | `secret.key` | AES-256-GCM key used to encrypt codes and share tokens (unless you set `KEYSHELF_SECRET`) |
+| `keyshelf.lock` | Advisory server lock (mode 0600) held while the KeyShelf server runs; offline maintenance commands refuse while it is held |
+| `backups/` | Snapshots made by `keyshelf backup`, plus `pre-restore-…/` and `pre-rekey-…/` safety copies (mode 0700, files 0600) |
 
-**Back up both files together.** Without `secret.key` (or the matching `KEYSHELF_SECRET`), existing codes cannot be decrypted. Stop the container before copying for a simple, consistent backup, or use Unraid's appdata backup plugin.
+**Back up both secrets and data together.** Without `secret.key` (or the matching `KEYSHELF_SECRET`), existing codes cannot be decrypted. Since v0.3.8 the container includes its own backup command, which works while KeyShelf is running:
 
-To restore: stop the container, replace `keyshelf.db` and `secret.key` in the appdata folder with your backup copies, then start it. To move to another server, copy the same two files.
+```sh
+docker exec keyshelf /keyshelf backup --with-secret
+```
+
+That writes a consistent `VACUUM INTO` snapshot to `/mnt/user/appdata/keyshelf/backups/keyshelf-YYYYMMDD-HHMMSS.db` (mode 0600) and, with `--with-secret`, a copy of `secret.key` beside it as `secret-YYYYMMDD-HHMMSS.key`. The warning it prints is real: the pair decrypts every code, so store it like a password. If the secret comes from **Encryption secret** (`KEYSHELF_SECRET`) instead of `secret.key`, the backup still succeeds but warns that the env secret cannot be copied — store that value separately. Without `--with-secret`, back up `secret.key` alongside the `.db` yourself. You can also stop the container and copy `keyshelf.db` + `secret.key` (or use Unraid's appdata backup plugin).
+
+**Restore** with the CLI (offline, see [Maintenance commands](#maintenance-commands)):
+
+```sh
+docker stop keyshelf
+docker run --rm --user 0:0 -e PUID=99 -e PGID=100 \
+  -v /mnt/user/appdata/keyshelf:/data \
+  ghcr.io/diziwizi/keyshelf:v0.3.8 \
+  restore /data/backups/keyshelf-YYYYMMDD-HHMMSS.db --force
+docker start keyshelf
+```
+
+`restore` refuses without `--force`, checks the backup's integrity, schema version and that the current secret decrypts it (canary check — restore the matching `secret.key` / `KEYSHELF_SECRET` first if it does not), writes a safety copy to `/data/backups/pre-restore-…/` and replaces the database atomically. If you prefer by hand: stop the container, replace `keyshelf.db` and `secret.key` in the appdata folder with your backup copies (remove stale `keyshelf.db-wal`/`keyshelf.db-shm`), then start it. To move to another server, copy the same files and keep **Public Base URL** the same so existing share links still resolve.
 
 ## Reverse proxy and public URL
 
@@ -122,14 +141,93 @@ Approval only works on share links that also require an identifier gate.
 
 - **Health check:** the image defines a Docker healthcheck that runs `keyshelf healthcheck` → `GET /healthz` (which pings the database). `/healthz` returns `{"ok":true,"version":"vX.Y.Z"}` or `503 {"ok":false,…}`.
 - **Logs:** Docker → Logs. Log rotation is configured by the template (`json-file`, 10 MB × 3). Share tokens are redacted in request logs.
-- **No shell:** the image is distroless (no shell, no curl). The Unraid **Console** button will not open a shell; use **Logs** and the WebUI.
+- **No shell:** the image is distroless (no shell, no curl). The Unraid **Console** button will not open a shell; use **Logs**, the WebUI, and `docker exec keyshelf /keyshelf <command>` from the Unraid terminal for the maintenance commands below.
+
+## Maintenance commands
+
+Version 0.3.8 puts the operations commands inside the same static binary (`/keyshelf`). They need no shell or extra tools in the container: run **online** commands with `docker exec` while KeyShelf is running, and **offline** commands with a one-shot `docker run` after stopping the container. Exit codes: `0` success, `1` failure, `2` usage error. Nothing prints share tokens, codes, admin password hashes, `secret.key`, `KEYSHELF_SECRET`/`KEYSHELF_NEW_SECRET` or ntfy tokens — the only intentional outputs are the one-time password from `reset-password` and the URL from `shares url`.
+
+Unraid's template creates the container as root (`--user 0:0`) with `PUID`/`PGID` in its environment, so `docker exec` also runs as root and the CLI itself drops to `PUID:PGID` before touching `/data` (write commands chown `/data` first; read-only ones drop without chowning). You do not need to pass `--user` to `docker exec`.
+
+> **Container name:** replace `keyshelf` in every example below with your container's name from **Docker → Docker tab** (the template's default on Unraid is `KeyShelf` unless you changed it at install; the compose example names it `keyshelf`). `docker exec` and `docker stop` are case-sensitive. `docker ps --format '{{.Names}}'` lists the exact name.
+
+### Online commands (container running)
+
+```sh
+docker exec keyshelf /keyshelf doctor
+docker exec keyshelf /keyshelf backup
+docker exec keyshelf /keyshelf backup --with-secret
+docker exec keyshelf /keyshelf backup --out /data/backups --with-secret
+docker exec keyshelf /keyshelf reset-password
+docker exec keyshelf /keyshelf shares list
+docker exec keyshelf /keyshelf shares url 3
+docker exec keyshelf /keyshelf shares revoke 3
+```
+
+- **`doctor`** — read-only diagnosis: version, effective config (base URL set/unset, proxy, ntfy enabled — never values), appdata/`secret.key` owner and mode, database open + `PRAGMA integrity_check` + schema version + row counts, canary decrypt with the current secret, admin password present, server lock held. Prints `[ OK ]`, `[WARN]`, `[FAIL]` lines; exits `1` if anything is `FAIL`, otherwise `0` (warnings do not fail). It creates nothing (no secret, lock file, WAL or SHM), so it is safe to run any time. If you open a bug report, paste its output (it contains no secrets, share links or codes).
+- **`backup [--out DIR] [--with-secret]`** — consistent snapshot while the server runs (`VACUUM INTO`), integrity-checked, written to `/data/backups/keyshelf-YYYYMMDD-HHMMSS.db` (mode 0600, UTC timestamp, `-1` suffix if a file with that name exists). `--with-secret` also copies `secret.key` as `secret-<timestamp>.key` (0600) and warns that the pair decrypts every code. An env **Encryption secret** (`KEYSHELF_SECRET`) cannot be copied — the command warns and still succeeds; store that value yourself. `--out DIR` changes the directory (inside the container; keep it under `/data` or mount a volume).
+- **`reset-password`** — forgot the admin password? This generates a new random password, stores its argon2id hash, signs out every existing admin session/cookie, records `Password reset (CLI)` in Admin → Activity, and prints the new password **once** to your terminal. Sign in at `/admin/login` with it. It needs an existing database (it will not create one).
+- **`shares list`** — table of share links (id, label, state active/revoked/expired, item count, gates such as `pin`, `id (Email)`, `approval`, `expires 2027-01-02`, created date), newest first. No tokens.
+- **`shares url <id>`** — prints the full share URL. Requires **Public Base URL** (`KEYSHELF_BASE_URL`) to be set in the template; without it the command errors rather than printing something wrong. A revoked link prints its URL plus a `revoked` note.
+- **`shares revoke <id>`** — revokes a link immediately (recorded in Activity); running it twice says “already revoked”.
+
+### Offline commands (stop the container first)
+
+`restore`, `rekey` and `vacuum` rewrite the database or the key file, so they only run while the server is stopped. The running server holds an advisory lock on `/data/keyshelf.lock`; if you forget to stop it, these commands exit `1` with **`KeyShelf server appears to be running; stop the container first`** and change nothing. Use the same image tag as your container and the same appdata path, `PUID`/`PGID` and environment as the template (in particular **Public Base URL** and **Encryption secret** if you set them):
+
+```sh
+# 1. stop the container
+docker stop keyshelf
+
+# 2. one-shot maintenance container (same appdata, same PUID/PGID/env as the template)
+docker run --rm --user 0:0 -e PUID=99 -e PGID=100 \
+  -v /mnt/user/appdata/keyshelf:/data \
+  ghcr.io/diziwizi/keyshelf:v0.3.8 \
+  restore /data/backups/keyshelf-YYYYMMDD-HHMMSS.db --force
+
+#    rekey instead of restore:
+docker run --rm --user 0:0 -e PUID=99 -e PGID=100 \
+  -v /mnt/user/appdata/keyshelf:/data \
+  ghcr.io/diziwizi/keyshelf:v0.3.8 rekey
+
+#    vacuum instead of restore:
+docker run --rm --user 0:0 -e PUID=99 -e PGID=100 \
+  -v /mnt/user/appdata/keyshelf:/data \
+  ghcr.io/diziwizi/keyshelf:v0.3.8 vacuum
+
+# 3. start the server again
+docker start keyshelf
+```
+
+(If you changed PUID/PGID in the template, use your values instead of `99`/`100`. If the template has **Encryption secret** (`KEYSHELF_SECRET`) set, pass `-e KEYSHELF_SECRET=...` to the `docker run` line: `rekey` needs it as the old key and `restore` needs the same secret to decrypt the backup's canary. `vacuum` needs no secret or config.)
+
+- **`restore <backup.db> --force`** — replaces the live database with a validated backup. `--force` is mandatory. The backup must be a regular file, pass `PRAGMA integrity_check`, come from a supported schema and be encrypted with the **current** secret (its canary must decrypt) — a backup made before a `rekey`, or with a different `KEYSHELF_SECRET`, is refused with a “different secret” message and nothing changes; there is no bypass. Before replacing, it writes a safety copy of the current database (and `secret.key` when file-based) to `/data/backups/pre-restore-YYYYMMDD-HHMMSS/`. On success it prints the restored path, counts, the safety copy and “Next step: start the container”. Schema migrations run when the server starts.
+- **`rekey`** — rotates the encryption secret and re-encrypts every code and share token in one transaction, after writing `/data/backups/pre-rekey-YYYYMMDD-HHMMSS/` (database snapshot + old `secret.key`). Prints short sha256 fingerprints only (never the keys). Share URLs keep working because the token hash does not change. Two modes, driven by how the secret is configured:
+  - **File mode** (no **Encryption secret** in the template; the key lives in `secret.key`): `rekey` generates a new key and writes `/data/secret.key` atomically (mode 0600). Just run it offline and start the container. Admin sessions are signed with the secret, so sign in again afterwards.
+  - **Env mode** (**Encryption secret** / `KEYSHELF_SECRET` is set in the template — it wins over `secret.key`): `rekey` refuses unless you also provide the new key in `KEYSHELF_NEW_SECRET` (base64 of 32 bytes, e.g. `openssl rand -base64 32`). Run once with both — the printed instructions tell you to put the new value into **Encryption secret** and remove `KEYSHELF_NEW_SECRET` — then Apply/restart the container:
+    ```sh
+    NEW=$(openssl rand -base64 32)
+    docker stop keyshelf
+    docker run --rm --user 0:0 -e PUID=99 -e PGID=100 \
+      -e KEYSHELF_SECRET="<current env secret>" -e KEYSHELF_NEW_SECRET="$NEW" \
+      -v /mnt/user/appdata/keyshelf:/data \
+      ghcr.io/diziwizi/keyshelf:v0.3.8 rekey
+    # then set Encryption secret in the template to $NEW (remove KEYSHELF_NEW_SECRET) and start the container
+    ```
+    Env mode never writes `secret.key`.
+- **`vacuum`** — checkpoints the WAL, runs `PRAGMA optimize`, `VACUUM` and `PRAGMA integrity_check`, and reports the database size and free-page count before and after. No secret needed. (`optimize`/ANALYZE can add a few internal stats pages, so a nearly empty database can grow slightly while a fragmented one shrinks.)
+
+**Prune `/mnt/user/appdata/keyshelf/backups/`** occasionally: snapshots, pre-restore and pre-rekey folders (and `secret-*.key` copies from `--with-secret`) accumulate and contain your data and — when copied — the key that decrypts it.
 
 ## Troubleshooting
 
 | Symptom | Check |
 | --- | --- |
 | Container won't start / exits immediately | Docker → Logs. If you changed PUID/PGID to invalid values (e.g. `0`), set them back to `99` / `100`. If the appdata path is not writable, confirm it is on a normal Unraid share (e.g. `/mnt/user/appdata/keyshelf`), not a read-only mount |
-| Forgot the admin password | Check Docker → Logs: the first-boot password line is only printed once. If it is gone, restore the appdata backup from when you knew it, or start with a fresh appdata folder (losing existing items) |
+| Forgot the admin password | In the Unraid terminal run `docker exec keyshelf /keyshelf reset-password`. It prints a new random password once and signs out existing sessions. (The first-boot password line in Docker → Logs is only printed once.) Requires the container to be running and its database to exist |
+| Offline command says “KeyShelf server appears to be running; stop the container first” | The server holds `/data/keyshelf.lock` while running. Run `docker stop keyshelf` first, then the `docker run … restore/rekey/vacuum` command, then `docker start keyshelf` |
+| `keyshelf restore` says the backup is encrypted with a different secret | The backup's canary does not decrypt with the current `secret.key` / `KEYSHELF_SECRET`. Restore the matching secret first (or use a backup made with the current secret). A backup taken before `rekey` needs the old secret; `rekey` keeps it in `/data/backups/pre-rekey-…/secret.key` |
+| `keyshelf shares url` says `KEYSHELF_BASE_URL` is not set | Set **Public Base URL** in the template (e.g. `https://keys.example.com`). The offline `docker run` form needs `-e KEYSHELF_BASE_URL=…` too |
 | Shared link uses the wrong host or `localhost` | Set **Public Base URL** to your external URL and restart |
 | Login/share cookies don't stick behind a proxy | Set **Public Base URL** to `https://…` and **Behind reverse proxy** to `1` |
 | Port already in use | Change the host port mapping in Unraid (container port stays `8080`) |
@@ -148,12 +246,16 @@ KeyShelf ships as a single static Go binary on a distroless base. There are no c
 ```text
 /  (read-only root filesystem at runtime)
 ├── keyshelf                  # the whole application: static Go binary (ENTRYPOINT)
-│                             #   `keyshelf` serves; `keyshelf healthcheck` / `keyshelf version` are subcommands
+│                             #   `keyshelf` serves; maintenance subcommands: healthcheck, version,
+│                             #   doctor, backup, reset-password, shares list|url|revoke,
+│                             #   restore <backup.db> --force, rekey, vacuum (v0.3.8)
 ├── data/                     # VOLUME /data — the only persistent path
 │   ├── keyshelf.db           # SQLite database (items, shares, requests, events, admin hash)
 │   ├── keyshelf.db-wal       # SQLite write-ahead log (while running; folded into .db on clean stop)
 │   ├── keyshelf.db-shm       # SQLite shared-memory index (while running)
-│   └── secret.key            # generated on first start (mode 0600) unless KEYSHELF_SECRET is set
+│   ├── secret.key            # generated on first start (mode 0600) unless KEYSHELF_SECRET is set
+│   ├── keyshelf.lock         # advisory server lock (mode 0600) held while the server runs; offline commands refuse while held
+│   └── backups/              # mode 0700; `keyshelf backup` snapshots, pre-restore-…/ and pre-rekey-…/ safety copies (0600) and --with-secret copies
 ├── tmp/                      # mounted as tmpfs at runtime (compose: tmpfs: /tmp; Unraid: --tmpfs /tmp)
 └── etc/…                     # distroless base only: CA certificates (/etc/ssl/certs), passwd/group for nonroot
                               # no shell, no curl/wget, no package manager, no extra utilities
@@ -164,7 +266,7 @@ KeyShelf ships as a single static Go binary on a distroless base. There are no c
 | Property | Value |
 | --- | --- |
 | Base image | `gcr.io/distroless/static-debian12:nonroot` (minimal Debian 12 userland + CA certificates) |
-| Binary | `/keyshelf` — statically linked Go (`CGO_ENABLED=0`), stripped; version embedded at build time |
+| Binary | `/keyshelf` — statically linked Go (`CGO_ENABLED=0`), stripped; version embedded at build time; also runs the maintenance CLI subcommands |
 | Platforms | `linux/amd64`, `linux/arm64` |
 | Download size | ≈ 7 MiB compressed (amd64 image layers; unpacked binary is ~15 MB) |
 | Default user | `nonroot:nonroot` (`65532:65532`). The Unraid template starts as `0:0` only to chown `/data` to `PUID:PGID`, then drops privileges before the DB is opened |

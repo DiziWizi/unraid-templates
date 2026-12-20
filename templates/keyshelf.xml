@@ -15,9 +15,15 @@
   <Screenshot>https://raw.githubusercontent.com/DiziWizi/unraid-templates/main/docs/assets/keyshelf-share.png</Screenshot>
   <Screenshot>https://raw.githubusercontent.com/DiziWizi/unraid-templates/main/docs/assets/keyshelf-admin.png</Screenshot>
   <ExtraSearchTerms>keys game keys steam spare keys gift keys key sharing key shelf share links</ExtraSearchTerms>
-  <Requires>Writable appdata folder; the container starts as root briefly to chown /data to PUID:PGID, then drops privileges to that user. Container has no shell (distroless); read the first-boot admin password in the Docker tab logs.</Requires>
+  <Requires>Writable appdata folder; the container starts as root briefly to chown /data to PUID:PGID, then drops privileges to that user. Container has no shell (distroless); read the first-boot admin password in the Docker tab logs. Maintenance commands run via `docker exec keyshelf /keyshelf doctor|backup|reset-password|shares …` (offline `restore/rekey/vacuum` via a one-shot `docker run` after `docker stop keyshelf`).</Requires>
   <ExtraParams>--log-driver json-file --log-opt max-size=10m --log-opt max-file=3 --user 0:0 --read-only --tmpfs /tmp --security-opt=no-new-privileges:true</ExtraParams>
-  <Changes>### 2026-12-20 — docs and screenshots
+  <Changes>### 2026-12-20 — 0.3.8 maintenance CLI
+- Documentation update for KeyShelf 0.3.8: new "Maintenance commands" section in `docs/apps/keyshelf.md` — online `docker exec keyshelf /keyshelf doctor|backup|reset-password|shares list|url|revoke` and offline one-shot `docker run … restore --force|rekey|vacuum` examples (stop the container first; the server lock refuses otherwise).
+- "Data, backups and restore" now covers `keyshelf backup --with-secret` (snapshots + `secret.key` in appdata `backups/`, env secret cannot be copied), `keyshelf restore` (matching secret/canary, `--force`, pre-restore copy), `rekey` (file vs `KEYSHELF_SECRET`/`KEYSHELF_NEW_SECRET`, pre-rekey backup) and `keyshelf.lock`.
+- Troubleshooting: "Forgot the admin password" now points to `keyshelf reset-password`; added rows for the server-lock refusal, restore secret mismatch and `shares url` without Public Base URL. Appdata description mentions the backups folder.
+- Template runtime settings are unchanged from 0.3.7 (same image tag `latest`, variables and run options).
+
+### 2026-12-20 — docs and screenshots
 - Per-app documentation (`docs/apps/keyshelf.md`) is now the template ReadMe; added share/admin screenshots (also exposed as Screenshot metadata).
 - Repository README is now a landing page with an apps index; added an adding-an-app guide for future templates.
 - Template runtime settings are unchanged from 0.3.6.
@@ -32,7 +38,7 @@
 - Hardened run parameters matching docker-compose: read-only root, /tmp tmpfs, no-new-privileges.
 - Image on GHCR (linux/amd64 + linux/arm64), public.</Changes>
   <Config Name="WebUI Port" Target="8080" Default="8080" Mode="tcp" Description="KeyShelf web interface. Admin at /admin, share links at /s/…" Type="Port" Display="always" Required="true" Mask="false">8080</Config>
-  <Config Name="Appdata" Target="/data" Default="/mnt/user/appdata/keyshelf" Mode="rw" Description="Persistent data: keyshelf.db and secret.key. On start the container chowns /data to PUID:PGID (root briefly, then drops privileges), so no manual chown is needed. Back up both files; without secret.key existing codes cannot be decrypted." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/keyshelf</Config>
+  <Config Name="Appdata" Target="/data" Default="/mnt/user/appdata/keyshelf" Mode="rw" Description="Persistent data: keyshelf.db, secret.key, keyshelf.lock and backups/. On start the container chowns /data to PUID:PGID (root briefly, then drops privileges), so no manual chown is needed. Back up both the database and secret.key (or use `docker exec keyshelf /keyshelf backup --with-secret`); without secret.key existing codes cannot be decrypted." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/keyshelf</Config>
   <Config Name="PUID" Target="PUID" Default="99" Mode="" Description="User ID that owns the appdata files and runs KeyShelf (Unraid default 99 = nobody). The container starts as root only to chown /data to PUID:PGID, then drops to this user." Type="Variable" Display="always" Required="true" Mask="false">99</Config>
   <Config Name="PGID" Target="PGID" Default="100" Mode="" Description="Group ID that owns the appdata files and runs KeyShelf (Unraid default 100 = users)." Type="Variable" Display="always" Required="true" Mask="false">100</Config>
   <Config Name="Public Base URL" Target="KEYSHELF_BASE_URL" Default="" Mode="" Description="Public URL used when building share links, e.g. https://keys.example.com. Leave blank to infer from the request Host." Type="Variable" Display="always" Required="false" Mask="false"></Config>
