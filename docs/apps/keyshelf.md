@@ -156,6 +156,12 @@ Approval only works on share links that also require an identifier gate. Since v
 - **Secrets:** webhook URLs and signing secrets are encrypted at rest using the app secret, masked in the UI and never logged. Back up `secret.key` with the database or stored webhooks cannot be decrypted.
 - **Delivery:** best-effort async; 8 s timeout, redirects disabled, one 429 retry (≤5 s), per-webhook status (`ok`/`failed` + short error + date) and audit events. Never sends codes, share tokens, claim cookies or secrets. Requests badge and polling remain the source of truth.
 
+## Browser notifications — page-open (v0.6.1)
+
+**Settings → Browser notifications** lets the admin enable system notifications on this browser/device (Enable: permission is requested only on click; Test; Turn off). While any KeyShelf admin page is open, enabled browsers poll every 30 s, update the Requests badge, and show a generic notification for new pending requests; clicking opens Requests. No offline cache or push subscription is used.
+
+On approval-required links, the **Waiting for approval** page offers **Notify me when approved**; while that page stays open, an approved/denied/ended decision shows a browser notification before reloading. Works on desktop and Android browsers with permission over HTTPS/localhost; regular iPhone/iPad Safari tabs do not support browser notifications (ntfy/webhooks cover closed-page alerts). No codes, tokens, identifiers or item titles appear in notification text.
+
 ## Sharing controls, defaults and expiry digest (v0.4.0)
 
 - **Redeemer prompt (per share):** Off, Optional or Required. The recipient's confirm sheet asks for a single-line name (max 80 characters); a satisfied identifier gate prefills it. Required is checked in the browser and again by the server. The answer is stored on the redemption and shown in admin inventory, share detail and Activity, preferring it over the gate identifier.
