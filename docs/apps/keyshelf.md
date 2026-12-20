@@ -152,7 +152,7 @@ Approval only works on share links that also require an identifier gate. Since v
 
 - **Discord (rich embed):** configure display name, avatar URL, accent colour (default `#e3b25a`), request button label, field visibility (Link / From / Identifier / Redeemed by / Item), and an opt-in User or Role ID mention. `@everyone`/`@here` can never fire.
 - **Generic JSON:** POST `{event,title,body,url,at,data}` with optional HMAC-SHA256 `X-KeyShelf-Signature` (set a signing secret).
-- **Events:** access requests, key redeemed (per-share notify toggle still applies), expiry digest. Buttons deep-link to admin pages (`Review requests`, `Open share`, `Open inventory`, `Open Settings`).
+- **Events:** access requests, key redeemed (per-share notify toggle still applies), expiry digest, plus v0.6.3 groups: share first viewed, share revoked, stock low/out of stock and security lockouts (admin login/PIN). Each destination has its own checkboxes; legacy webhooks keep the new groups off until edited. Buttons deep-link to admin pages (`Review requests`, `Open share`, `Open inventory`, `Open Settings`, `Open sign-in`).
 - **Secrets:** webhook URLs and signing secrets are encrypted at rest using the app secret, masked in the UI and never logged. Back up `secret.key` with the database or stored webhooks cannot be decrypted.
 - **Delivery:** best-effort async; 8 s timeout, redirects disabled, one 429 retry (≤5 s), per-webhook status (`ok`/`failed` + short error + date) and audit events. Never sends codes, share tokens, claim cookies or secrets. Requests badge and polling remain the source of truth.
 
@@ -161,6 +161,13 @@ Approval only works on share links that also require an identifier gate. Since v
 **Settings → Browser notifications** lets the admin enable system notifications on this browser/device (Enable: permission is requested only on click; Test; Turn off). While any KeyShelf admin page is open, enabled browsers poll every 30 s, update the Requests badge, and show a generic notification for new pending requests; clicking opens Requests. No offline cache or push subscription is used.
 
 On approval-required links, the **Waiting for approval** page offers **Notify me when approved**; while that page stays open, an approved/denied/ended decision shows a browser notification before reloading. Works on desktop and Android browsers with permission over HTTPS/localhost; regular iPhone/iPad Safari tabs do not support browser notifications (ntfy/webhooks cover closed-page alerts). No codes, tokens, identifiers or item titles appear in notification text.
+
+## Notification events and browser polish (v0.6.3)
+
+- **Per-destination events:** Settings → Webhooks and the ntfy form now have checkboxes for seven event groups: Access requests, Key redeemed, Expiry digest, Share first viewed, Share revoked, Stock low/out and Security lockouts. New webhook forms default lifecycle/stock/security on with share views and digest off; legacy saved webhooks and legacy/env-managed ntfy keep the new groups off until you tick them. Events with no subscribed destination are never queued.
+- **What triggers them:** share first viewed fires once, only after gates are passed (PIN/identifier/approval pages do not count); share revoked fires once when an active link is revoked; low stock fires when a pool drops to 1 available item and out of stock at 0; admin login lockout and PIN lockout fire once per 15-minute lockout window. No viewer IP, PIN, code, share token or secret is included.
+- **Rendering:** Discord gets embeds/buttons for the new events (share Link/From/time; stock Item/Platform/Remaining; generic security lockout alert); generic JSON adds `gate`/`remaining` only when relevant; ntfy gets readable text. Delivery failures are logged/audited only and never fan out as new notifications.
+- **Browser notifications:** Settings adds per-device event groups — New access requests, Security alerts, Share activity and Stock alerts (all on by default). Admin pages poll `/admin/browser/feed` for pending request IDs plus safe recent event items, baseline existing IDs on first run and never replay events from before enabling. Settings and pending-page copy explain page-open-only delivery, permission, blocked and unsupported states; permission is still requested only when you click Enable or Notify. No schema migration; schema stays v6.
 
 ## Sharing controls, defaults and expiry digest (v0.4.0)
 

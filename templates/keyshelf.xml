@@ -17,7 +17,11 @@
   <ExtraSearchTerms>keys game keys steam spare keys gift keys key sharing key shelf share links</ExtraSearchTerms>
   <Requires>Writable appdata folder; the container starts as root briefly to chown /data to PUID:PGID, then drops privileges to that user. Container has no shell (distroless); read the first-boot admin password in the Docker tab logs. Maintenance commands run via `docker exec keyshelf /keyshelf doctor|backup|reset-password|shares …` (offline `restore/rekey/vacuum` via a one-shot `docker run` after `docker stop keyshelf`).</Requires>
   <ExtraParams>--log-driver json-file --log-opt max-size=10m --log-opt max-file=3 --user 0:0 --read-only --tmpfs /tmp --security-opt=no-new-privileges:true</ExtraParams>
-  <Changes>### 2026-12-21 — 0.6.2 durable notification outbox + Settings ntfy
+  <Changes>### 2026-12-21 — 0.6.3 expanded notification events + browser polish
+- Per-destination event routing: webhook and ntfy checkboxes for share first viewed, share revoked, pool low/out of stock, admin login lockout and PIN lockout (legacy configs keep new groups off until enabled). Discord embeds/buttons, generic JSON and ntfy renderers; no codes, tokens, IPs or secrets. Schema stays v6; no migration.
+- Browser notifications gain per-device event groups (requests, security, share activity, stock; all on by default), safe `/admin/browser/feed` event items, no replay of events from before enabling, and clearer Settings/pending permission and page-open-only states. Old `requests/feed` remains compatible.
+
+### 2026-12-21 — 0.6.2 durable notification outbox + Settings ntfy
 - Schema v6 notification outbox with retries/backoff, restart durability, dead-lettering, admin delivery history + Retry now; ntfy URL/topic/token configurable in Settings (sealed) with env override; backup/restore/doctor accept schema 6. No codes/tokens/URLs in payload/history. Back up first (automatic migration v5→v6).
 
 ### 2026-12-21 — 0.6.1 page-open browser notifications
