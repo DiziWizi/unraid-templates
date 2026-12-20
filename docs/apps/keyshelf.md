@@ -146,6 +146,16 @@ If you enable approval gates on share links, KeyShelf can push a notification to
 
 Approval only works on share links that also require an identifier gate. Since v0.4.0 the same ntfy settings also deliver per-share redeem notifications and the optional expiry digest (see Sharing controls above); redeem/digest messages are queued without blocking the action and never include codes or tokens.
 
+## Webhooks — Discord first-class (v0.6.0)
+
+**Settings → Webhooks** adds up to 10 admin notification destinations, independent of ntfy:
+
+- **Discord (rich embed):** configure display name, avatar URL, accent colour (default `#e3b25a`), request button label, field visibility (Link / From / Identifier / Redeemed by / Item), and an opt-in User or Role ID mention. `@everyone`/`@here` can never fire.
+- **Generic JSON:** POST `{event,title,body,url,at,data}` with optional HMAC-SHA256 `X-KeyShelf-Signature` (set a signing secret).
+- **Events:** access requests, key redeemed (per-share notify toggle still applies), expiry digest. Buttons deep-link to admin pages (`Review requests`, `Open share`, `Open inventory`, `Open Settings`).
+- **Secrets:** webhook URLs and signing secrets are encrypted at rest using the app secret, masked in the UI and never logged. Back up `secret.key` with the database or stored webhooks cannot be decrypted.
+- **Delivery:** best-effort async; 8 s timeout, redirects disabled, one 429 retry (≤5 s), per-webhook status (`ok`/`failed` + short error + date) and audit events. Never sends codes, share tokens, claim cookies or secrets. Requests badge and polling remain the source of truth.
+
 ## Sharing controls, defaults and expiry digest (v0.4.0)
 
 - **Redeemer prompt (per share):** Off, Optional or Required. The recipient's confirm sheet asks for a single-line name (max 80 characters); a satisfied identifier gate prefills it. Required is checked in the browser and again by the server. The answer is stored on the redemption and shown in admin inventory, share detail and Activity, preferring it over the gate identifier.
