@@ -6,17 +6,16 @@ Community Applications templates for self-hosted apps, maintained by DiziWizi. O
 
 | App | What it does | Documentation | Template | Image |
 | --- | --- | --- | --- | --- |
-| **KeyShelf** | Private shelf for spare game and software keys; share by link with PIN/identifier/approval gates, redeemer prompt, optional redemption caps, notify-on-redeem, expiry digest and reveal-on-redeem | [KeyShelf docs](https://github.com/DiziWizi/unraid-templates/blob/main/docs/apps/keyshelf.md) | [`templates/keyshelf.xml`](https://github.com/DiziWizi/unraid-templates/blob/main/templates/keyshelf.xml) | `ghcr.io/diziwizi/keyshelf:latest` (public, amd64 + arm64) |
+| **KeyShelf** | Private shelf for spare game and software keys; pooled tickets, pool-live share links, PIN/identifier/approval gates, redeemer prompt, optional redemption caps, notify-on-redeem, expiry digest, pool tags, embeds and reveal-on-redeem | [KeyShelf docs](https://github.com/DiziWizi/unraid-templates/blob/main/docs/apps/keyshelf.md) | [`templates/keyshelf.xml`](https://github.com/DiziWizi/unraid-templates/blob/main/templates/keyshelf.xml) | `ghcr.io/diziwizi/keyshelf:latest` (public, amd64 + arm64) |
 
-### Recent highlights — KeyShelf 0.4.0
+### Recent highlights — KeyShelf 0.5.0
 
-- **Who redeemed:** optional per-share redeemer prompt (off / optional / required), prefilled from the identifier gate and shown in admin inventory, share detail and Activity.
-- **Notify on redeem:** per-share ntfy message on a successful redeem — best effort, no codes or tokens, never re-sent on a retry.
-- **Optional caps:** max total and max per recipient (blank = unlimited); lowering keeps existing redemptions, restoring a key releases the quota, and per-recipient identity uses a hashed browser cookie with a hashed-IP fallback (raw IP/cookie never stored).
-- **Settings → Share defaults:** prefill link expiry, identifier/approval gates, redeemer prompt, notify and caps in the share sheet.
-- **Optional expiry digest:** daily 09:00 or Monday 09:00 ntfy summary of keys expiring within 1–90 days (off by default; skipped when ntfy is unconfigured).
-- **Reach & polish:** installable PWA manifest + icons (no service worker), single-item hero share layout, and built-in Xbox and Nintendo redeem links.
-- **Upgrade:** schema v4 migrates automatically; back up first (`docker exec keyshelf /keyshelf backup --with-secret`). No new template settings are required.
+- **Pooled tickets:** codes for the same title appear as one ticket with an available count and the earliest available expiry; Redeem takes the nearest-expiry code and Show key lists every code this browser claimed. Link and instruction items stay individual tickets.
+- **Pool-live share links:** share links pick pools at creation; new codes added to a shared title appear on active links immediately. Editing a share still changes gates and settings only.
+- **Admin pools:** one inventory row per product with counts and expiry range; expand to edit, mark redeemed, restore or delete individual codes, and use pool actions to share, add a code, edit title/tag, edit details or delete the pool.
+- **Pool tags:** choose Games, Software, Coupon or In-App per pool (platform default tags, bulk 6th field, CSV Tag column and import rules, tag filter and badges).
+- **Embeds & dates:** share links show a branded preview card without revealing gated content; dates follow the browser locale while keeping the stored timezone.
+- **Upgrade:** schema v5 migrates automatically (back up first with `docker exec keyshelf /keyshelf backup --with-secret`); refresh open share tabs from v0.4.0 once. No new template settings are required.
 
 ## Install from Community Apps (recommended)
 

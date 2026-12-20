@@ -38,6 +38,9 @@ KeyShelf is a small private shelf for spare game and software keys. You add the 
 - Optional **ntfy** messages: approval requests, "notify me when a key is redeemed" per share, and an optional **expiry digest** (daily or weekly, keys expiring within 1–90 days). Messages never contain codes or tokens.
 - Settings → **Share defaults** (expiry, identifier/approval, redeemer prompt, notify, caps) prefill the share sheet.
 - Built-in platforms: Steam, GOG, Epic Games, EA, **Xbox**, **Nintendo**, plus custom ones. Single-item shares use a larger **hero** ticket layout; the app installs as a **PWA** (manifest + icons, no offline service worker).
+- **Pooled tickets (v0.5.0):** multiple codes for the same title are one ticket with the available count and earliest available expiry; redeeming takes the nearest-expiry code, and the browser that claimed a code can use **Show key** to see it again. Link and instruction items remain individual tickets. Share links pick pools when created and are live to new codes added to those pools.
+- **Pool tags (v0.5.0):** Games, Software, Coupon or In-App per pool, with platform default tags, an optional 6th bulk field, CSV Tag column/import rules, tag filters and badges.
+- **Link previews and dates (v0.5.0):** share links show a branded preview card without revealing gated content; displayed dates follow the browser locale while keeping each key's stored timezone.
 - Encrypted at rest (AES-256-GCM; argon2id for passwords/PINs).
 - Admin panel: inventory, shares, access-request badge with polling, platform manager, activity log, CSV import/export with masked preview, client-side QR codes, light/dark theme.
 
@@ -114,12 +117,12 @@ That writes a consistent `VACUUM INTO` snapshot to `/mnt/user/appdata/keyshelf/b
 docker stop keyshelf
 docker run --rm --user 0:0 -e PUID=99 -e PGID=100 \
   -v /mnt/user/appdata/keyshelf:/data \
-  ghcr.io/diziwizi/keyshelf:v0.4.0 \
+  ghcr.io/diziwizi/keyshelf:v0.5.0 \
   restore /data/backups/keyshelf-YYYYMMDD-HHMMSS.db --force
 docker start keyshelf
 ```
 
-`restore` refuses without `--force`, checks the backup's integrity, schema version (backups from schema versions 1–4 are accepted; current v0.4.0 is schema 4, and older backups migrate automatically on next start) and that the current secret decrypts it (canary check — restore the matching `secret.key` / `KEYSHELF_SECRET` first if it does not), writes a safety copy to `/data/backups/pre-restore-…/` and replaces the database atomically. If you prefer by hand: stop the container, replace `keyshelf.db` and `secret.key` in the appdata folder with your backup copies (remove stale `keyshelf.db-wal`/`keyshelf.db-shm`), then start it. To move to another server, copy the same files and keep **Public Base URL** the same so existing share links still resolve.
+`restore` refuses without `--force`, checks the backup's integrity, schema version (backups from schema versions 1–5 are accepted; current v0.5.0 is schema 5, and older backups migrate automatically on next start) and that the current secret decrypts it (canary check — restore the matching `secret.key` / `KEYSHELF_SECRET` first if it does not), writes a safety copy to `/data/backups/pre-restore-…/` and replaces the database atomically. If you prefer by hand: stop the container, replace `keyshelf.db` and `secret.key` in the appdata folder with your backup copies (remove stale `keyshelf.db-wal`/`keyshelf.db-shm`), then start it. To move to another server, copy the same files and keep **Public Base URL** the same so existing share links still resolve.
 
 ## Reverse proxy and public URL
 
@@ -151,6 +154,16 @@ Approval only works on share links that also require an identifier gate. Since v
 - **Settings → Share defaults:** default link expiry (Never/1h/24h/7d/30d, initial 7 days; also used when a share is created without an explicit expiry), default identifier gate + label ("Name or email"), default require-approval (implies identifier), default redeemer prompt, default notify-on-redeem, and default caps. The share sheet prefills them; each share edit shows its own current values.
 - **Settings → Expiry digest:** off by default; lead days 1–90 (default 7); cadence daily at 09:00 or weekly on Monday at 09:00 in the container **Timezone**; shows ntfy status and the last sent period. It lists available keys expiring within the lead window, closest expiry first, up to 20 lines then "and N more", with dates in each key's stored timezone, via the existing ntfy queue. It includes no codes/tokens, is deduped per day/week in Settings, catches up on the next ~10-minute check if the container was down at 09:00, and skips cleanly (without recording a send) when ntfy is not configured or nothing is expiring.
 
+## Pooled tickets, tags, embeds and dates (v0.5.0)
+
+- **Inventory pools:** the admin list shows one row per title/product pool, with its platform, tag badge, available and total code counts (plus link/instructions counts when present), and the expiry range across available dated codes (earliest to latest; the server renders DD/MM/YYYY and the browser localizes it). **Codes (N)** expands the row into individual items where you can edit expiry date/expiry note/admin note/redeem URL override/instructions/platform details, mark redeemed, restore, or delete. Pool actions (**Share**, **Add code**, edit pool title/tag, edit pool details, mark one code redeemed, delete pool) live on the row. **Mark redeemed** at pool level consumes the earliest-expiry available code.
+- **Pool-live sharing:** creating a share selects pools, not individual codes. New codes added to a shared title appear on active links immediately; editing a share changes gates and settings, not membership. Deleting a pool removes it from links.
+- **Recipient page:** each code pool is one ticket showing `N available` and the earliest available expiry only; Redeem takes the nearest-expiry code. A browser that claimed codes from a pool sees **Show key** controls; when a pool has no available codes it appears under Used & expired with redeemed/expired counts. Link and instruction items stay separate tickets. Existing v0.4.0 share tabs should be refreshed once after upgrading (the redeem route changed).
+- **Tags:** the composer's Tag select defaults from the selected platform's Default tag (edited in Platforms). Pool tags are `games`, `software`, `coupon` or `in_app`; changing a pool tag is audited. Bulk paste accepts an optional 6th field (`Title | Platform | Code | Expiry | Store | Tag`). CSV export has a **Tag** column; CSV import accepts **Tag** or **Category**: blank keeps an existing pool's tag (new pools use the platform default), explicit non-blank tags update the pool and are audited, an invalid tag is a per-line problem, and conflicting non-blank tags for the same pool in one file block the whole import. The inventory has a tag filter and search matches tags; badges appear on admin and share tickets.
+- **Embeds and unfurls:** share and gate pages include conservative Open Graph/Twitter tags and a static 1200×630 branded card (`/static/og-card.png`). Gated links (PIN, identifier or approval) always use the generic **KeyShelf** title and description; an ungated link's share label is its title. Embeds never contain item titles, counts or codes. Set **Public Base URL** and serve HTTPS so previews resolve absolute URLs correctly.
+- **Localized dates:** displayed dates (pool range, earliest expiry, ticket expiry/link/redeemed labels) render in the browser locale using the stored timezone without shifting the date; the server fallback stays readable if `Intl` is unavailable. ISO dates in inputs, API and CSV are unchanged.
+- **Expiry digest:** the digest now lists pools (count + earliest available expiry), not individual keys, capped at 20 pools. `keyshelf shares list` adds a `POOLS` column. Schema v5 migrates automatically from v4/v3/v2/v1; back up first.
+
 ## Health, logs and version
 
 - **Health check:** the image defines a Docker healthcheck that runs `keyshelf healthcheck` → `GET /healthz` (which pings the database). `/healthz` returns `{"ok":true,"version":"vX.Y.Z"}` or `503 {"ok":false,…}`.
@@ -178,7 +191,7 @@ docker exec keyshelf /keyshelf shares url 3
 docker exec keyshelf /keyshelf shares revoke 3
 ```
 
-- **`doctor`** — read-only diagnosis: version, effective config (base URL set/unset, proxy, ntfy enabled — never values), appdata/`secret.key` owner and mode, database open + `PRAGMA integrity_check` + schema version (4 in v0.4.0) + row counts, canary decrypt with the current secret, admin password present, server lock held. Prints `[ OK ]`, `[WARN]`, `[FAIL]` lines; exits `1` if anything is `FAIL`, otherwise `0` (warnings do not fail). It creates nothing (no secret, lock file, WAL or SHM), so it is safe to run any time. If you open a bug report, paste its output (it contains no secrets, share links or codes).
+- **`doctor`** — read-only diagnosis: version, effective config (base URL set/unset, proxy, ntfy enabled — never values), appdata/`secret.key` owner and mode, database open + `PRAGMA integrity_check` + schema version (5 in v0.5.0) + row counts, canary decrypt with the current secret, admin password present, server lock held. Prints `[ OK ]`, `[WARN]`, `[FAIL]` lines; exits `1` if anything is `FAIL`, otherwise `0` (warnings do not fail). It creates nothing (no secret, lock file, WAL or SHM), so it is safe to run any time. If you open a bug report, paste its output (it contains no secrets, share links or codes).
 - **`backup [--out DIR] [--with-secret]`** — consistent snapshot while the server runs (`VACUUM INTO`), integrity-checked, written to `/data/backups/keyshelf-YYYYMMDD-HHMMSS.db` (mode 0600, UTC timestamp, `-1` suffix if a file with that name exists). `--with-secret` also copies `secret.key` as `secret-<timestamp>.key` (0600) and warns that the pair decrypts every code. An env **Encryption secret** (`KEYSHELF_SECRET`) cannot be copied — the command warns and still succeeds; store that value yourself. `--out DIR` changes the directory (inside the container; keep it under `/data` or mount a volume).
 - **`reset-password`** — forgot the admin password? This generates a new random password, stores its argon2id hash, signs out every existing admin session/cookie, records `Password reset (CLI)` in Admin → Activity, and prints the new password **once** to your terminal. Sign in at `/admin/login` with it. It needs an existing database (it will not create one).
 - **`shares list`** — table of share links (id, label, state active/revoked/expired, item count, gates such as `pin`, `id (Email)`, `approval`, `expires 2027-01-02`, created date), newest first. No tokens.
@@ -196,18 +209,18 @@ docker stop keyshelf
 # 2. one-shot maintenance container (same appdata, same PUID/PGID/env as the template)
 docker run --rm --user 0:0 -e PUID=99 -e PGID=100 \
   -v /mnt/user/appdata/keyshelf:/data \
-  ghcr.io/diziwizi/keyshelf:v0.4.0 \
+  ghcr.io/diziwizi/keyshelf:v0.5.0 \
   restore /data/backups/keyshelf-YYYYMMDD-HHMMSS.db --force
 
 #    rekey instead of restore:
 docker run --rm --user 0:0 -e PUID=99 -e PGID=100 \
   -v /mnt/user/appdata/keyshelf:/data \
-  ghcr.io/diziwizi/keyshelf:v0.4.0 rekey
+  ghcr.io/diziwizi/keyshelf:v0.5.0 rekey
 
 #    vacuum instead of restore:
 docker run --rm --user 0:0 -e PUID=99 -e PGID=100 \
   -v /mnt/user/appdata/keyshelf:/data \
-  ghcr.io/diziwizi/keyshelf:v0.4.0 vacuum
+  ghcr.io/diziwizi/keyshelf:v0.5.0 vacuum
 
 # 3. start the server again
 docker start keyshelf
@@ -225,7 +238,7 @@ docker start keyshelf
     docker run --rm --user 0:0 -e PUID=99 -e PGID=100 \
       -e KEYSHELF_SECRET="<current env secret>" -e KEYSHELF_NEW_SECRET="$NEW" \
       -v /mnt/user/appdata/keyshelf:/data \
-      ghcr.io/diziwizi/keyshelf:v0.4.0 rekey
+      ghcr.io/diziwizi/keyshelf:v0.5.0 rekey
     # then set Encryption secret in the template to $NEW (remove KEYSHELF_NEW_SECRET) and start the container
     ```
     Env mode never writes `secret.key`.

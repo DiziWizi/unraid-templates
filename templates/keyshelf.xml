@@ -17,7 +17,12 @@
   <ExtraSearchTerms>keys game keys steam spare keys gift keys key sharing key shelf share links</ExtraSearchTerms>
   <Requires>Writable appdata folder; the container starts as root briefly to chown /data to PUID:PGID, then drops privileges to that user. Container has no shell (distroless); read the first-boot admin password in the Docker tab logs. Maintenance commands run via `docker exec keyshelf /keyshelf doctor|backup|reset-password|shares …` (offline `restore/rekey/vacuum` via a one-shot `docker run` after `docker stop keyshelf`).</Requires>
   <ExtraParams>--log-driver json-file --log-opt max-size=10m --log-opt max-file=3 --user 0:0 --read-only --tmpfs /tmp --security-opt=no-new-privileges:true</ExtraParams>
-  <Changes>### 2026-12-20 — 0.4.0 sharing controls and polish
+  <Changes>### 2026-12-20 — 0.5.0 pooled tickets, embeds and tags
+- Documentation update for KeyShelf 0.5.0: new "Pooled tickets, tags, embeds and dates (v0.5.0)" section in `docs/apps/keyshelf.md` — one inventory row per product pool with available/total counts, expiry range and expandable Codes & items edits, pool actions (share/add code/edit/delete/mark redeemed), pooled recipient tickets (count + earliest available expiry, nearest-expiry redeem, claimed Show key controls), pool tags with platform defaults (Games/Software/Coupon/In-App), bulk 6th Tag field, CSV Tag export/import rules, conservative share embeds with a static card, and browser-localized dates. Backup/restore notes accept schema versions 1–5 (v0.5.0 is schema 5; migrations run on start). Refresh open share tabs from 0.4.0 once after upgrading.
+- Repository README gains KeyShelf 0.5.0 highlight bullets.
+- Template runtime settings are unchanged (same image tag `latest`, variables and run options).
+
+### 2026-12-20 — 0.4.0 sharing controls and polish
 - Documentation update for KeyShelf 0.4.0: new "Sharing controls, defaults and expiry digest" section in `docs/apps/keyshelf.md` — per-share redeemer prompt (off/optional/required), "notify me when a key is redeemed" ntfy message, optional max total / max per recipient caps (opaque cookie + hashed-IP fallback; only hashes stored; lowering allowed; restore releases quota), Settings → Share defaults, optional daily/weekly expiry digest, PWA manifest/icons, single-item hero layout, Xbox/Nintendo built-ins. Backup/restore notes accept schema versions 1–4 (v0.4.0 is schema 4; migrations run on start).
 - Repository README gains KeyShelf 0.4.0 highlight bullets; bug form example version refreshed.
 - Template runtime settings are unchanged from 0.3.8 (same image tag `latest`, variables and run options); the ntfy URL description now also mentions redeem notifications and the expiry digest.
