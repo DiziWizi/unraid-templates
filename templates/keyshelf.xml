@@ -17,7 +17,10 @@
   <ExtraSearchTerms>keys game keys steam spare keys gift keys key sharing key shelf share links</ExtraSearchTerms>
   <Requires>Writable appdata folder; the container starts as root briefly to chown /data to PUID:PGID, then drops privileges to that user. Container has no shell (distroless); read the first-boot admin password in the Docker tab logs. Maintenance commands run via `docker exec keyshelf /keyshelf doctor|backup|reset-password|shares …` (offline `restore/rekey/vacuum` via a one-shot `docker run` after `docker stop keyshelf`).</Requires>
   <ExtraParams>--log-driver json-file --log-opt max-size=10m --log-opt max-file=3 --user 0:0 --read-only --tmpfs /tmp --security-opt=no-new-privileges:true</ExtraParams>
-  <Changes>### 2026-12-21 — 0.11.4 seasonal footer artwork
+  <Changes>### 2026-12-21 — 0.11.5 artwork thumbnails
+- Steam 460:215 artwork now shows uncropped in share tickets, hero and admin thumbs (landscape tiles / contain); no more square-cropped logos. Schema v11 unchanged.
+
+### 2026-12-21 — 0.11.4 seasonal footer artwork
 - All seasonal footer images now show in full: repeated mirrored artwork on wide screens and complete scaled scene on phones — no more cropping. Winter colours preserved. Schema v11 unchanged.
 
 ### 2026-12-21 — 0.11.3 winter theme footer
