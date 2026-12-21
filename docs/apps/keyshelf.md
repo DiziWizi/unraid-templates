@@ -171,6 +171,10 @@ Approval only works on share links that also require an identifier gate. Since v
 
 Hidden controls now stay hidden on the browser/push settings and approval-pending page; long inline code/URL examples wrap and webhook help is type-specific; the mobile Settings TOC shows all six groups in two wrapping rows (static at ≤360px); coarse-pointer/mobile buttons, chips and disclosures meet 44px targets; Settings group notes are one-line; one delivery-history link remains; share-default and pending copy clarified.
 
+## v0.16.3 — Hardening and off-box status
+
+Deleting an account clears browser claim cookies; rotate/delete phrase attempts lock out after 5 failures/15 minutes. The Backups panel shows last off-box copy and adds Test copy path / Copy latest now.
+
 ## v0.16.2 — Off-box backup copies
 
 Settings → Data → Backups now has an optional **Off-box copy directory**. Mount a secondary volume in the container (for example add an Unraid path mapping from `/mnt/user/backups/keyshelf` to `/offsite`) and enter `/offsite/keyshelf`; each successful backup is atomically copied there (0600) with the same retention count, and copy failures appear in Needs attention. Snapshots never include the encryption secret. CI browser checks now cover the full recovery-phrase lifecycle and Chrome for Testing is pinned.
