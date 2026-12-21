@@ -171,6 +171,10 @@ Approval only works on share links that also require an identifier gate. Since v
 
 Hidden controls now stay hidden on the browser/push settings and approval-pending page; long inline code/URL examples wrap and webhook help is type-specific; the mobile Settings TOC shows all six groups in two wrapping rows (static at ≤360px); coarse-pointer/mobile buttons, chips and disclosures meet 44px targets; Settings group notes are one-line; one delivery-history link remains; share-default and pending copy clarified.
 
+## v0.16.0 — Share search and backup history
+
+Share pages now include search by title/platform/tag, sort options, and Hide used. Settings → Data → Backups lists local snapshots with size/date and per-file Download/Delete plus an off-box copy reminder.
+
 ## v0.15.1 — CI browser packaging
 
 Repackages v0.15.0 with CI browser-job fixes; no app or schema changes.
