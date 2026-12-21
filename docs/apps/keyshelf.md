@@ -171,6 +171,10 @@ Approval only works on share links that also require an identifier gate. Since v
 
 Hidden controls now stay hidden on the browser/push settings and approval-pending page; long inline code/URL examples wrap and webhook help is type-specific; the mobile Settings TOC shows all six groups in two wrapping rows (static at ≤360px); coarse-pointer/mobile buttons, chips and disclosures meet 44px targets; Settings group notes are one-line; one delivery-history link remains; share-default and pending copy clarified.
 
+## v0.14.0 — Follow-up improvements
+
+Backup failures surface in Needs attention, and the latest encrypted snapshot can be downloaded (re-auth required) for off-box storage. Recovery phrases created from a share auto-link current-browser claims. Share Steam matches get a Hide owned toggle; seasonal footers adapt to dark mode; `/me` shows the Steam profile name.
+
 ## v0.13.1 — OWNED stamp and push feedback
 
 OWNED stamp is centered and larger on artwork. Background push enable failures (permission denied/dismissed, Brave blocking, slow service worker) now show actionable error messages instead of leaving the UI unchanged. Schema v11 unchanged.
