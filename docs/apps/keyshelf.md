@@ -167,6 +167,10 @@ Approval only works on share links that also require an identifier gate. Since v
 - **Payload:** JSON `{title, body, type[, urls]}` posted through the same 8 s / redirects-disabled / 4 KiB drain / one 429 retry transport as other webhooks, with no HMAC signature. `type` is `success` for redeems, `warning` for low stock and security lockouts, `failure` for out of stock, and `info` for everything else (including tests). `urls` is included only when target URLs are configured; the click URL is appended to the body if it is not already there. Discord formatting and the generic signing secret are ignored for Apprise entries.
 - **Delivery:** uses the existing schema v6 durable outbox, event checkboxes, quiet hours, retries/backoff, notification history and per-destination status. **Send test** renders as a normal Apprise notification. No codes, share tokens or claim cookies are sent.
 
+## UI audit fixes (v0.7.2)
+
+Hidden controls now stay hidden on the browser/push settings and approval-pending page; long inline code/URL examples wrap and webhook help is type-specific; the mobile Settings TOC shows all six groups in two wrapping rows (static at ≤360px); coarse-pointer/mobile buttons, chips and disclosures meet 44px targets; Settings group notes are one-line; one delivery-history link remains; share-default and pending copy clarified.
+
 ## Settings layout (v0.7.1)
 
 Settings now uses collapsed groups and always starts collapsed: **General** (open — Owner name and Share defaults), **Notifications** (collapsed — This browser & push, ntfy, Quiet hours, Approval reminders, Expiry digest submenus), **Security** (Change password), **Data** (CSV import/export), **About** (This instance) and **Integrations / Advanced** at the bottom (Webhooks & Apprise). Deep links and validation errors auto-open the target group; otherwise each page load resets to General open.

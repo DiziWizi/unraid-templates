@@ -17,7 +17,10 @@
   <ExtraSearchTerms>keys game keys steam spare keys gift keys key sharing key shelf share links</ExtraSearchTerms>
   <Requires>Writable appdata folder; the container starts as root briefly to chown /data to PUID:PGID, then drops privileges to that user. Container has no shell (distroless); read the first-boot admin password in the Docker tab logs. Maintenance commands run via `docker exec keyshelf /keyshelf doctor|backup|reset-password|shares …` (offline `restore/rekey/vacuum` via a one-shot `docker run` after `docker stop keyshelf`).</Requires>
   <ExtraParams>--log-driver json-file --log-opt max-size=10m --log-opt max-file=3 --user 0:0 --read-only --tmpfs /tmp --security-opt=no-new-privileges:true</ExtraParams>
-  <Changes>### 2026-12-21 — 0.7.1 collapsed Settings groups
+  <Changes>### 2026-12-21 — 0.7.2 UI audit fixes
+- Hidden buttons truly hidden (`[hidden]` global rule; browser/push panels + pending page); inline code/URL wrapping and type-aware webhook help; mobile Settings TOC wraps all six groups (static at ≤360px); 44px touch targets on coarse/mobile controls; concise single-line group notes; one delivery-history link; refreshed share-default/pending copy. No schema/API changes.
+
+### 2026-12-21 — 0.7.1 collapsed Settings groups
 - Settings reorganised: General open (Owner name + Share defaults); Notifications collapsed with collapsed browser/push, ntfy, quiet hours, reminders and digest submenus; Security, Data and About collapsed; Webhooks &amp; Apprise in a separate collapsed Integrations / Advanced group at the bottom. Deep links/errors auto-open targets; sections otherwise always start collapsed. Sticky group TOC. No schema/API changes.
 
 ### 2026-12-21 — 0.7.0 admin UX release
