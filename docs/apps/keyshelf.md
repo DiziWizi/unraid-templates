@@ -171,6 +171,10 @@ Approval only works on share links that also require an identifier gate. Since v
 
 Hidden controls now stay hidden on the browser/push settings and approval-pending page; long inline code/URL examples wrap and webhook help is type-specific; the mobile Settings TOC shows all six groups in two wrapping rows (static at ≤360px); coarse-pointer/mobile buttons, chips and disclosures meet 44px targets; Settings group notes are one-line; one delivery-history link remains; share-default and pending copy clarified.
 
+## v0.11.0 — Recovery-phrase accounts
+
+`/me` (My keys) is now available even when Steam sign-in is off. Users can create a one-time 12-word recovery phrase or sign in with an existing phrase on another browser; redeemed keys are stored against the account and revealed on demand. Phrase accounts can optionally **Upgrade with Steam** from My keys to attach an unlinked Steam account (the phrase keeps working). Existing Steam accounts are not merged yet (v0.11.1). Back up the database after upgrading: schema v11 migrates automatically; `secret.key` is still required for encrypted codes.
+
 ## v0.10.1 — UX audit fixes
 
 Corrected `/me` signed-out privacy wording, added share-page Steam sign-in feedback, focused/trapped `/me` reveal sheets and restored focus to the trigger, made Steam match status server-rendered/compact with state-aware copy and a Refresh cooldown toast, enabled owned/wishlist badges on Used & expired tickets, raised badge text to 12px, and replaced the raw SteamID with a short ID plus full-ID tooltip and 44px mobile link. Schema v10 unchanged. Set `KEYSHELF_BASE_URL` as before.
