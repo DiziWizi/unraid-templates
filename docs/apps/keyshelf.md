@@ -171,6 +171,10 @@ Approval only works on share links that also require an identifier gate. Since v
 
 Hidden controls now stay hidden on the browser/push settings and approval-pending page; long inline code/URL examples wrap and webhook help is type-specific; the mobile Settings TOC shows all six groups in two wrapping rows (static at ≤360px); coarse-pointer/mobile buttons, chips and disclosures meet 44px targets; Settings group notes are one-line; one delivery-history link remains; share-default and pending copy clarified.
 
+## v0.11.4 — Seasonal footer artwork
+
+All seasonal footer illustrations (Autumn, Love, Winter, Spooky, Spring, New Year, Birthday, Summer) now display uncropped: wide screens tile the mirrored artwork at natural scale, while narrow screens show the complete scene scaled to fit. Schema v11 unchanged.
+
 ## v0.11.3 — Winter theme footer fix
 
 Seasonal share themes no longer leave an empty strip below the footer artwork on short pages; share/gate pages fill the viewport and the footer sits directly above the ground art. Winter snow uses theme tokens, so it no longer stays white in dark mode. Schema v11 unchanged.
