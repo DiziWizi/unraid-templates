@@ -171,6 +171,10 @@ Approval only works on share links that also require an identifier gate. Since v
 
 Hidden controls now stay hidden on the browser/push settings and approval-pending page; long inline code/URL examples wrap and webhook help is type-specific; the mobile Settings TOC shows all six groups in two wrapping rows (static at ≤360px); coarse-pointer/mobile buttons, chips and disclosures meet 44px targets; Settings group notes are one-line; one delivery-history link remains; share-default and pending copy clarified.
 
+## v0.7.3 — grouped share sheet, status pills, layout probe
+
+The share sheet now groups fields under **Link details**, **Access** and a collapsible **Limits & alerts** section (auto-opens when non-default limits or redeem notifications are prefilled). Settings summaries show live status pills (ntfy, quiet hours, reminders, digest, webhook count). All Settings POST action URLs have GET redirects, and a repo layout probe is available: `node tools/layout_probe.mjs --base http://host:8080 --password '...'` (Node 22+, Chrome/Chromium) audits 390×844, 320×700 and 1280×900 admin pages for overflow, code-chip escape, visible `[hidden]` elements and sub-44px mobile controls.
+
 ## Settings layout (v0.7.1)
 
 Settings now uses collapsed groups and always starts collapsed: **General** (open — Owner name and Share defaults), **Notifications** (collapsed — This browser & push, ntfy, Quiet hours, Approval reminders, Expiry digest submenus), **Security** (Change password), **Data** (CSV import/export), **About** (This instance) and **Integrations / Advanced** at the bottom (Webhooks & Apprise). Deep links and validation errors auto-open the target group; otherwise each page load resets to General open.
