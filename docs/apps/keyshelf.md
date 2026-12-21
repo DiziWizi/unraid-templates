@@ -171,6 +171,10 @@ Approval only works on share links that also require an identifier gate. Since v
 
 Hidden controls now stay hidden on the browser/push settings and approval-pending page; long inline code/URL examples wrap and webhook help is type-specific; the mobile Settings TOC shows all six groups in two wrapping rows (static at ≤360px); coarse-pointer/mobile buttons, chips and disclosures meet 44px targets; Settings group notes are one-line; one delivery-history link remains; share-default and pending copy clarified.
 
+## v0.11.2 — Recovery-phrase UI polish
+
+Merge copy duplicate fixed; irreversible merges/removals now show highlighted warning blocks and danger-styled buttons (merge label **Merge and delete the other account**). Recovery phrase entry wraps in a 3-row field and failed logins focus it; generated phrases show in a numbered grid with Copy primary; signed-out method CTAs have equal weight. Mobile merge counts stack and long action labels wrap inside the panel at 320px. Schema v11 unchanged.
+
 ## v0.11.1 — Merge existing Steam account / remove recovery phrase
 
 If **Upgrade with Steam** points at a Steam ID that already has a KeyShelf account, KeyShelf shows a confirmation page with both key counts and merges the Steam-only account into the current account on confirmation. A Steam account that already has its own recovery phrase is not merged automatically. **Remove recovery phrase** requires Steam to be connected; removing it invalidates other phrase sessions, while the current browser stays signed in via Steam. Schema stays v11.
