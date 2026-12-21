@@ -171,6 +171,10 @@ Approval only works on share links that also require an identifier gate. Since v
 
 Hidden controls now stay hidden on the browser/push settings and approval-pending page; long inline code/URL examples wrap and webhook help is type-specific; the mobile Settings TOC shows all six groups in two wrapping rows (static at ≤360px); coarse-pointer/mobile buttons, chips and disclosures meet 44px targets; Settings group notes are one-line; one delivery-history link remains; share-default and pending copy clarified.
 
+## v0.7.6 — collapsed Share defaults, Test all destinations, probe modes
+
+Share defaults is a collapsed submenu inside General. Webhooks offers **Test all destinations** with per-destination pass/fail results and folds secondary events under **More events**. The layout probe supports `--dark`, `--zoom 200`, `--all` and audits Share detail and the Share sheet.
+
 ## v0.7.5 — share detail grouping, Activity filters, composer
 
 Share-detail edits use Link details / Access / collapsible Limits & alerts with a sticky Save bar. Activity filters by Redeems/Requests/Webhooks/Security with relative times and clickable item/link refs. The share sheet shows effective redeem-alert routing. Add-key fields beyond Title/Platform/Code sit under More options.
