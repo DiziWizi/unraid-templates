@@ -171,6 +171,10 @@ Approval only works on share links that also require an identifier gate. Since v
 
 Hidden controls now stay hidden on the browser/push settings and approval-pending page; long inline code/URL examples wrap and webhook help is type-specific; the mobile Settings TOC shows all six groups in two wrapping rows (static at ≤360px); coarse-pointer/mobile buttons, chips and disclosures meet 44px targets; Settings group notes are one-line; one delivery-history link remains; share-default and pending copy clarified.
 
+## v0.7.4 — webhook redeem alerts, brand mark, browser cards
+
+Webhooks and Apprise now send redemption alerts whenever their own **Key redeemed** event toggle is enabled; the per-share **Notify me when a key is redeemed** toggle only controls ntfy for that link. Header brand marks on every page use the K-on-a-shelf favicon. Browser notifications are split into Page-open alerts and Background push (closed tab) cards.
+
 ## v0.7.3 — grouped share sheet, status pills, layout probe
 
 The share sheet now groups fields under **Link details**, **Access** and a collapsible **Limits & alerts** section (auto-opens when non-default limits or redeem notifications are prefilled). Settings summaries show live status pills (ntfy, quiet hours, reminders, digest, webhook count). All Settings POST action URLs have GET redirects, and a repo layout probe is available: `node tools/layout_probe.mjs --base http://host:8080 --password '...'` (Node 22+, Chrome/Chromium) audits 390×844, 320×700 and 1280×900 admin pages for overflow, code-chip escape, visible `[hidden]` elements and sub-44px mobile controls.
