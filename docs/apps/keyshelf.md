@@ -167,6 +167,10 @@ Approval only works on share links that also require an identifier gate. Since v
 - **Payload:** JSON `{title, body, type[, urls]}` posted through the same 8 s / redirects-disabled / 4 KiB drain / one 429 retry transport as other webhooks, with no HMAC signature. `type` is `success` for redeems, `warning` for low stock and security lockouts, `failure` for out of stock, and `info` for everything else (including tests). `urls` is included only when target URLs are configured; the click URL is appended to the body if it is not already there. Discord formatting and the generic signing secret are ignored for Apprise entries.
 - **Delivery:** uses the existing schema v6 durable outbox, event checkboxes, quiet hours, retries/backoff, notification history and per-destination status. **Send test** renders as a normal Apprise notification. No codes, share tokens or claim cookies are sent.
 
+## Settings layout (v0.7.1)
+
+Settings now uses collapsed groups and always starts collapsed: **General** (open — Owner name and Share defaults), **Notifications** (collapsed — This browser & push, ntfy, Quiet hours, Approval reminders, Expiry digest submenus), **Security** (Change password), **Data** (CSV import/export), **About** (This instance) and **Integrations / Advanced** at the bottom (Webhooks & Apprise). Deep links and validation errors auto-open the target group; otherwise each page load resets to General open.
+
 ## Browser notifications — page-open (v0.6.1)
 
 **Settings → Browser notifications** lets the admin enable system notifications on this browser/device (Enable: permission is requested only on click; Test; Turn off). While any KeyShelf admin page is open, enabled browsers poll every 30 s, update the Requests badge, and show a generic notification for new pending requests; clicking opens Requests. No offline cache or push subscription is used.
