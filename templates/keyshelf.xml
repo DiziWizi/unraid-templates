@@ -17,7 +17,10 @@
   <ExtraSearchTerms>keys game keys steam spare keys gift keys key sharing key shelf share links</ExtraSearchTerms>
   <Requires>Writable appdata folder; the container starts as root briefly to chown /data to PUID:PGID, then drops privileges to that user. Container has no shell (distroless); read the first-boot admin password in the Docker tab logs. Maintenance commands run via `docker exec keyshelf /keyshelf doctor|backup|reset-password|shares …` (offline `restore/rekey/vacuum` via a one-shot `docker run` after `docker stop keyshelf`).</Requires>
   <ExtraParams>--log-driver json-file --log-opt max-size=10m --log-opt max-file=3 --user 0:0 --read-only --tmpfs /tmp --security-opt=no-new-privileges:true</ExtraParams>
-  <Changes>### 2026-12-21 — 0.7.4 webhook redeem decoupling, brand mark, browser cards
+  <Changes>### 2026-12-21 — 0.7.5 share-detail parity, Activity filters, alert status, composer
+- Share detail grouped Link details / Access / Limits &amp; alerts + sticky Save. Activity filters, relative times, tone pills, clickable item/link refs. Share sheet redeem-alert status line. Composer More options fold. Pool menu iconbtn raised to 44px. No schema/API changes.
+
+### 2026-12-21 — 0.7.4 webhook redeem decoupling, brand mark, browser cards
 - Webhooks/Apprise redeem alerts follow their own Key redeemed toggle (per-share notify_redeem is ntfy-only), fixing missed Discord redeem alerts. Header brand mark now uses favicon.svg K-on-a-shelf on all pages. Browser notifications split into Page-open and Background push cards; Apprise label shortened; dark/200% spot-check clean. No schema/API changes.
 
 ### 2026-12-21 — 0.7.3 Davo YELLOW, grouped share sheet, status pills, layout probe

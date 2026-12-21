@@ -171,6 +171,10 @@ Approval only works on share links that also require an identifier gate. Since v
 
 Hidden controls now stay hidden on the browser/push settings and approval-pending page; long inline code/URL examples wrap and webhook help is type-specific; the mobile Settings TOC shows all six groups in two wrapping rows (static at ≤360px); coarse-pointer/mobile buttons, chips and disclosures meet 44px targets; Settings group notes are one-line; one delivery-history link remains; share-default and pending copy clarified.
 
+## v0.7.5 — share detail grouping, Activity filters, composer
+
+Share-detail edits use Link details / Access / collapsible Limits & alerts with a sticky Save bar. Activity filters by Redeems/Requests/Webhooks/Security with relative times and clickable item/link refs. The share sheet shows effective redeem-alert routing. Add-key fields beyond Title/Platform/Code sit under More options.
+
 ## v0.7.4 — webhook redeem alerts, brand mark, browser cards
 
 Webhooks and Apprise now send redemption alerts whenever their own **Key redeemed** event toggle is enabled; the per-share **Notify me when a key is redeemed** toggle only controls ntfy for that link. Header brand marks on every page use the K-on-a-shelf favicon. Browser notifications are split into Page-open alerts and Background push (closed tab) cards.
