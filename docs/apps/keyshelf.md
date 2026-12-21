@@ -171,6 +171,10 @@ Approval only works on share links that also require an identifier gate. Since v
 
 Hidden controls now stay hidden on the browser/push settings and approval-pending page; long inline code/URL examples wrap and webhook help is type-specific; the mobile Settings TOC shows all six groups in two wrapping rows (static at ≤360px); coarse-pointer/mobile buttons, chips and disclosures meet 44px targets; Settings group notes are one-line; one delivery-history link remains; share-default and pending copy clarified.
 
+## v0.12.0 — Automatic backups and testing fixes
+
+Settings → Data now includes **Automatic backups**: enable daily or weekly local snapshots to `/data/backups`, choose how many to keep (1–30), see the last backup or error, and **Back up now**. Snapshots contain encrypted codes but never the encryption secret; keep `KEYSHELF_SECRET`/`secret.key` backed up separately. Also fixes the Steam sign-in checkbox not saving, adds **Use recovery phrase** to share-page footers, fixes admin Redeemed status dots, and removes duplicate state badges from matching code rows.
+
 ## v0.11.5 — Artwork thumbnails
 
 Steam header artwork is no longer cropped in share tickets, the hero, or admin item/pool thumbnails: tiles use the true 460:215 ratio and admin thumbs use contain. Custom admin artwork is letterboxed rather than cropped. Schema v11 unchanged.
