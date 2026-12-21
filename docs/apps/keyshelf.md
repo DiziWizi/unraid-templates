@@ -171,6 +171,10 @@ Approval only works on share links that also require an identifier gate. Since v
 
 Hidden controls now stay hidden on the browser/push settings and approval-pending page; long inline code/URL examples wrap and webhook help is type-specific; the mobile Settings TOC shows all six groups in two wrapping rows (static at ≤360px); coarse-pointer/mobile buttons, chips and disclosures meet 44px targets; Settings group notes are one-line; one delivery-history link remains; share-default and pending copy clarified.
 
+## v0.11.1 — Merge existing Steam account / remove recovery phrase
+
+If **Upgrade with Steam** points at a Steam ID that already has a KeyShelf account, KeyShelf shows a confirmation page with both key counts and merges the Steam-only account into the current account on confirmation. A Steam account that already has its own recovery phrase is not merged automatically. **Remove recovery phrase** requires Steam to be connected; removing it invalidates other phrase sessions, while the current browser stays signed in via Steam. Schema stays v11.
+
 ## v0.11.0 — Recovery-phrase accounts
 
 `/me` (My keys) is now available even when Steam sign-in is off. Users can create a one-time 12-word recovery phrase or sign in with an existing phrase on another browser; redeemed keys are stored against the account and revealed on demand. Phrase accounts can optionally **Upgrade with Steam** from My keys to attach an unlinked Steam account (the phrase keeps working). Existing Steam accounts are not merged yet (v0.11.1). Back up the database after upgrading: schema v11 migrates automatically; `secret.key` is still required for encrypted codes.
