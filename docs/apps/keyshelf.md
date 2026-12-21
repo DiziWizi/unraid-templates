@@ -171,6 +171,10 @@ Approval only works on share links that also require an identifier gate. Since v
 
 Hidden controls now stay hidden on the browser/push settings and approval-pending page; long inline code/URL examples wrap and webhook help is type-specific; the mobile Settings TOC shows all six groups in two wrapping rows (static at ≤360px); coarse-pointer/mobile buttons, chips and disclosures meet 44px targets; Settings group notes are one-line; one delivery-history link remains; share-default and pending copy clarified.
 
+## v0.15.0 — Account lifecycle
+
+Signed-in My keys now has **Account security**: **Sign out everywhere**, **Change recovery phrase** (requires the current phrase; signs out other browsers; shows a new phrase once), and **Delete account** (requires typed DELETE and current phrase when present; redeemed keys stay redeemed but unlink from the account). Schema v12 migrates automatically; back up `keyshelf.db` and the encryption secret before upgrading. CI also gains a real-browser job covering admin layout, push failure feedback, theme footers, redeem prompts and `/me` back links.
+
 ## v0.14.0 — Follow-up improvements
 
 Backup failures surface in Needs attention, and the latest encrypted snapshot can be downloaded (re-auth required) for off-box storage. Recovery phrases created from a share auto-link current-browser claims. Share Steam matches get a Hide owned toggle; seasonal footers adapt to dark mode; `/me` shows the Steam profile name.
