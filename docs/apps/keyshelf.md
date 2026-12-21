@@ -171,6 +171,10 @@ Approval only works on share links that also require an identifier gate. Since v
 
 Hidden controls now stay hidden on the browser/push settings and approval-pending page; long inline code/URL examples wrap and webhook help is type-specific; the mobile Settings TOC shows all six groups in two wrapping rows (static at ≤360px); coarse-pointer/mobile buttons, chips and disclosures meet 44px targets; Settings group notes are one-line; one delivery-history link remains; share-default and pending copy clarified.
 
+## v0.18.2 — Phrase confirmation, export, QR/poster
+
+Recovery phrase creation can confirm three random words or skip. Signed-in My keys can export a CSV (current phrase + secrets confirmation). Share detail downloads QR SVG/PNG and prints a share poster.
+
 ## v0.18.1 — Backup verification and maintenance
 
 Off-box copies are checksum-verified; **Verify backups** checks local/off-box snapshots. Backup/copy/verify failures can notify through webhook/Apprise/ntfy/push Security alerts. Activity prune preview shows eligible counts; **Compact database** compacts SQLite behind re-auth.
