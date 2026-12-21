@@ -171,6 +171,10 @@ Approval only works on share links that also require an identifier gate. Since v
 
 Hidden controls now stay hidden on the browser/push settings and approval-pending page; long inline code/URL examples wrap and webhook help is type-specific; the mobile Settings TOC shows all six groups in two wrapping rows (static at ≤360px); coarse-pointer/mobile buttons, chips and disclosures meet 44px targets; Settings group notes are one-line; one delivery-history link remains; share-default and pending copy clarified.
 
+## v0.10.1 — UX audit fixes
+
+Corrected `/me` signed-out privacy wording, added share-page Steam sign-in feedback, focused/trapped `/me` reveal sheets and restored focus to the trigger, made Steam match status server-rendered/compact with state-aware copy and a Refresh cooldown toast, enabled owned/wishlist badges on Used & expired tickets, raised badge text to 12px, and replaced the raw SteamID with a short ID plus full-ID tooltip and 44px mobile link. Schema v10 unchanged. Set `KEYSHELF_BASE_URL` as before.
+
 ## v0.10.0 — Steam Phase B matches and “My keys”
 
 `/me` is now **My keys** for cross-platform redeemed keys. Optional Steam matching adds subtle **In your Steam library** / **On your Steam wishlist** badges and a status/Refresh controls for signed-in share visitors. Owned badges need an optional Steam Web API key saved write-only in Settings → Integrations / Advanced (sealed, clearable, included in backup/rekey/doctor; requires the visitor’s Steam Game details to be public). Wishlist badges use Steam’s keyless public wishlist endpoint. Empty/private responses are shown as ambiguous, never “not owned.” No schema change (v10); backup/restore/doctor accept 1–10. Set `KEYSHELF_BASE_URL` as before.
