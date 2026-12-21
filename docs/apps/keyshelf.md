@@ -171,6 +171,10 @@ Approval only works on share links that also require an identifier gate. Since v
 
 Hidden controls now stay hidden on the browser/push settings and approval-pending page; long inline code/URL examples wrap and webhook help is type-specific; the mobile Settings TOC shows all six groups in two wrapping rows (static at ≤360px); coarse-pointer/mobile buttons, chips and disclosures meet 44px targets; Settings group notes are one-line; one delivery-history link remains; share-default and pending copy clarified.
 
+## v0.13.1 — OWNED stamp and push feedback
+
+OWNED stamp is centered and larger on artwork. Background push enable failures (permission denied/dismissed, Brave blocking, slow service worker) now show actionable error messages instead of leaving the UI unchanged. Schema v11 unchanged.
+
 ## v0.13.0 — Share return path and redeem UX
 
 `/me` now offers **Back to share** when reached from a share, preserved through sign-in/creation. Redemption shows an optional account prompt (recovery phrase and/or Steam sign-in with wishlist/library match mention). Steam matches are clearer: OWNED stamp overlay plus redeem warning, gold wishlist border/shine/sparkles; redeemer name defaults to Steam username and is remembered for the session.
