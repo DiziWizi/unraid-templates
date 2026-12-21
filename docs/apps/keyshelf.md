@@ -171,6 +171,10 @@ Approval only works on share links that also require an identifier gate. Since v
 
 Hidden controls now stay hidden on the browser/push settings and approval-pending page; long inline code/URL examples wrap and webhook help is type-specific; the mobile Settings TOC shows all six groups in two wrapping rows (static at ≤360px); coarse-pointer/mobile buttons, chips and disclosures meet 44px targets; Settings group notes are one-line; one delivery-history link remains; share-default and pending copy clarified.
 
+## v0.18.4 — UX audit fixes (behaviour and layout)
+
+Copy link, revoke/deny/delete confirmations and the share QR preview/download/poster now work on Shares, Share detail, Requests and Settings (previously only Inventory had the JS data node). After a pool redeem or Show key the revealed code scrolls into view and takes focus, including on phones. The recovery-phrase grid switches to two columns on phones so words don't break mid-word. The PIN gate accepts word passwords without a 12-character cap and is labelled **PIN or password**. Refreshing after a PIN, identifier, add-key or backup-settings validation error redirects instead of returning 405; gate errors refocus the field; an invalid backup directory keeps its value. Needs-attention low/out-of-stock and expiring links open real inventory filters. CSV import preview counts match the visible rows and duplicates are listed only under skipped. The Shares list drops the unlabelled pool-count numeral, admin counts say **tickets**, and redeemed link/instructions tickets move to **Redeemed & expired** with Hide/Show redeemed.
+
 ## v0.18.3 — CSV update mode
 
 Import CSV now offers **Update existing titles** alongside the default create mode. It matches titles ignoring case/spaces, adds new codes without overwriting existing ones, merges notes/instructions, updates supplied tags and future expiry, and fills missing Steam App IDs; preview reports new/updated/skipped counts.
