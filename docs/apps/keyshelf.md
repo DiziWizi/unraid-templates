@@ -171,11 +171,15 @@ Approval only works on share links that also require an identifier gate. Since v
 
 Hidden controls now stay hidden on the browser/push settings and approval-pending page; long inline code/URL examples wrap and webhook help is type-specific; the mobile Settings TOC shows all six groups in two wrapping rows (static at ≤360px); coarse-pointer/mobile buttons, chips and disclosures meet 44px targets; Settings group notes are one-line; one delivery-history link remains; share-default and pending copy clarified.
 
+## v0.9.0 — Optional Steam sign-in and My Steam keys
+
+Settings → Integrations / Advanced → Steam sign-in enables optional Steam OpenID sign-in (off by default). It requires `KEYSHELF_BASE_URL` set to the public URL; no Steam Web API key is needed, and Steam libraries/wishlists are not read. Share pages show a small optional “Sign in with Steam” line. Signed-in recipients can open `/me` to see keys redeemed while signed in across devices, reveal a still-redeemed key, sign out, or explicitly link unlinked redemptions from this browser. Unknown/old anonymous redemptions on other devices can’t be recovered. Schema v10 adds `redemptions.steam_id` (auto-migrates; back up first; backup/restore/doctor accept 1–10).
+
 ## v0.8.0 — TOTP, step-up re-auth, Needs attention, bulk actions, duplicate guard
 
 Settings → Security → Two-factor sets up optional TOTP (local QR/manual key, 10 recovery codes). Sign-in asks for a 6-digit code after the password. Sensitive actions (password change, CSV export, admin reveal, deletes) require a 10-minute step-up re-auth. Lost authenticator: run `keyshelf reset-password`, which resets the password and clears TOTP enrollment and pending setup.
 
-Inventory shows Needs attention (pending requests, low/out-of-stock pools, expiring ≤7/≤30 days, failed notifications, last backup in `/data/backups`), supports bulk Tag/Expiry/Restore/Delete on selected pools, rejects duplicate codes on add/bulk/CSV with schema v9 `items.code_fp` (auto-migrates; back up first; backup/restore/doctor accept 1–9), and Share defaults includes a default theme.
+Inventory shows Needs attention (pending requests, low/out-of-stock pools, expiring ≤7/≤30 days, failed notifications, last backup in `/data/backups`), supports bulk Tag/Expiry/Restore/Delete on selected pools, rejects duplicate codes on add/bulk/CSV with schema v9 `items.code_fp` (auto-migrates; back up first; backup/restore/doctor accept 1–10), and Share defaults includes a default theme.
 
 ## v0.7.7 — optional share-link themes
 
@@ -214,7 +218,7 @@ On approval-required links, the **Waiting for approval** page offers **Notify me
 - **Recipients:** on approval-required links the **Waiting for approval** page's **Notify me when approved** button now registers a closed-tab push subscription tied to that request (using the share link and request cookie). The page then shows **Notifications on — you can close this page.** with **Turn off notifications**. On approve/deny the recipient gets a generic approval/denial push; its click opens the share page. No codes or identifiers are included.
 - **Scope:** background push delivers new access requests and approval reminders (plus recipient approve/deny decisions). The broader page-open event groups (share views/revokes, stock, security) remain page-open only. ntfy, webhooks and Apprise remain available for other closed-page alerts.
 - **Secrets:** subscription endpoints and browser keys are encrypted at rest; the VAPID private key is sealed and never shown. Set `KEYSHELF_VAPID_SUBJECT` (mailto: or https:) to a real contact so push services do not reject the VAPID subject; the default is `mailto:keyshelf@localhost`.
-- **Upgrade:** schema v7 (transactional migration adds `push` delivery kind and `push_subscriptions`). Back up first as usual; backup/restore/doctor accept 1–9. Web Push requires HTTPS (or localhost) in the browser. Real Android Chrome / iPhone Home Screen delivery depends on the browser push service (FCM/APNs) and should be checked once manually after enabling.
+- **Upgrade:** schema v7 (transactional migration adds `push` delivery kind and `push_subscriptions`). Back up first as usual; backup/restore/doctor accept 1–10. Web Push requires HTTPS (or localhost) in the browser. Real Android Chrome / iPhone Home Screen delivery depends on the browser push service (FCM/APNs) and should be checked once manually after enabling.
 
 ## Maintenance and security fixes (v0.6.7)
 
