@@ -171,6 +171,10 @@ Approval only works on share links that also require an identifier gate. Since v
 
 Hidden controls now stay hidden on the browser/push settings and approval-pending page; long inline code/URL examples wrap and webhook help is type-specific; the mobile Settings TOC shows all six groups in two wrapping rows (static at ≤360px); coarse-pointer/mobile buttons, chips and disclosures meet 44px targets; Settings group notes are one-line; one delivery-history link remains; share-default and pending copy clarified.
 
+## v0.7.7 — optional share-link themes
+
+Each share link can choose an optional page theme: Winter (snow), Spooky (red-ember palette, ghost + jack-o’-lanterns), Love, Spring, Autumn, New Year, Birthday or Summer. Default is None. Decorations sit behind the tickets; page-end art scrolls with the page (not fixed), and particles/ghost respect reduced motion. Theme is editable from the share sheet and share edit page. Schema v8 adds `share_links.theme` (backup/restore/doctor accept 1–8); migration runs automatically on start — back up first.
+
 ## v0.7.6 — collapsed Share defaults, Test all destinations, probe modes
 
 Share defaults is a collapsed submenu inside General. Webhooks offers **Test all destinations** with per-destination pass/fail results and folds secondary events under **More events**. The layout probe supports `--dark`, `--zoom 200`, `--all` and audits Share detail and the Share sheet.
@@ -204,7 +208,7 @@ On approval-required links, the **Waiting for approval** page offers **Notify me
 - **Recipients:** on approval-required links the **Waiting for approval** page's **Notify me when approved** button now registers a closed-tab push subscription tied to that request (using the share link and request cookie). The page then shows **Notifications on — you can close this page.** with **Turn off notifications**. On approve/deny the recipient gets a generic approval/denial push; its click opens the share page. No codes or identifiers are included.
 - **Scope:** background push delivers new access requests and approval reminders (plus recipient approve/deny decisions). The broader page-open event groups (share views/revokes, stock, security) remain page-open only. ntfy, webhooks and Apprise remain available for other closed-page alerts.
 - **Secrets:** subscription endpoints and browser keys are encrypted at rest; the VAPID private key is sealed and never shown. Set `KEYSHELF_VAPID_SUBJECT` (mailto: or https:) to a real contact so push services do not reject the VAPID subject; the default is `mailto:keyshelf@localhost`.
-- **Upgrade:** schema v7 (transactional migration adds `push` delivery kind and `push_subscriptions`). Back up first as usual; backup/restore/doctor accept schema 1–7. Web Push requires HTTPS (or localhost) in the browser. Real Android Chrome / iPhone Home Screen delivery depends on the browser push service (FCM/APNs) and should be checked once manually after enabling.
+- **Upgrade:** schema v7 (transactional migration adds `push` delivery kind and `push_subscriptions`). Back up first as usual; backup/restore/doctor accept schema 1–8. Web Push requires HTTPS (or localhost) in the browser. Real Android Chrome / iPhone Home Screen delivery depends on the browser push service (FCM/APNs) and should be checked once manually after enabling.
 
 ## Maintenance and security fixes (v0.6.7)
 
