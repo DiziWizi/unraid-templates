@@ -17,7 +17,10 @@
   <ExtraSearchTerms>keys game keys steam spare keys gift keys key sharing key shelf share links</ExtraSearchTerms>
   <Requires>Writable appdata folder; the container starts as root briefly to chown /data to PUID:PGID, then drops privileges to that user. Container has no shell (distroless); read the first-boot admin password in the Docker tab logs. Maintenance commands run via `docker exec keyshelf /keyshelf doctor|backup|reset-password|shares …` (offline `restore/rekey/vacuum` via a one-shot `docker run` after `docker stop keyshelf`).</Requires>
   <ExtraParams>--log-driver json-file --log-opt max-size=10m --log-opt max-file=3 --user 0:0 --read-only --tmpfs /tmp --security-opt=no-new-privileges:true</ExtraParams>
-  <Changes>### 2026-12-22 — 0.18.5 UX audit batch 2: copy and recovery polish
+  <Changes>### 2026-12-22 — 0.18.6 UX audit batch 3: accessibility and mobile
+- Main landmark, one h1 per page and skip link; share ticket titles h2; global dialog focus trap + focus restore; single PIN action label; role=search on search field; role slots for ARIA labels; constant toggle labels with aria-pressed; live regions for copy and error toasts; chip-label contrast; mobile pool state badge, single-row pool actions, 44px file input. No schema change.
+
+### 2026-12-22 — 0.18.5 UX audit batch 2: copy and recovery polish
 - Copy failure says Copy failed; admin error tokens mapped to sentences; Requests/expiry/empty-state copy corrected; Connect Steam account replaces Upgrade with Steam; /me Show link/instructions; No backups yet; jargon pass on Platforms/Activity/Notifications/Settings; human browser titles; plural counts; phrase skip/confirm scroll+focus; footer reworded; duplicate ntfy rule removed; pool menu renamed; PIN or password copy consistent. No schema change.
 
 ### 2026-12-22 — 0.18.4 UX audit batch 1: blocking fixes
