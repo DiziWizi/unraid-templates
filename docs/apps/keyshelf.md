@@ -171,6 +171,12 @@ Approval only works on share links that also require an identifier gate. Since v
 
 Hidden controls now stay hidden on the browser/push settings and approval-pending page; long inline code/URL examples wrap and webhook help is type-specific; the mobile Settings TOC shows all six groups in two wrapping rows (static at ≤360px); coarse-pointer/mobile buttons, chips and disclosures meet 44px targets; Settings group notes are one-line; one delivery-history link remains; share-default and pending copy clarified.
 
+## v0.19.0 — SMTP email channel and requester emails
+
+Settings → Notifications now includes an **Email (SMTP)** panel: enable email alerts, set host, port, STARTTLS / implicit TLS / none, optional username and password (stored encrypted and never shown again), From and To addresses, and event groups, then press **Send test email**. SMTP joins ntfy, webhooks and Web Push as a notification channel and is counted in the Requests alert-readiness line and the summary pills; `keyshelf rekey` re-encrypts the stored SMTP password.
+
+Approval-gated share links gain a **Require email address** option (it needs **Require my approval** and changes the identifier gate to Email). Requesters type a validated email address; the pending page tells them when an email will arrive, and an already-approved email can open the link again from a new browser. When you approve the request, KeyShelf sends a generic “your KeyShelf key is ready” email containing the share link (built at send time, no codes) using your SMTP settings, or an enabled Apprise webhook with a `mailto://` target if SMTP is off. If neither transport is configured (or `KEYSHELF_BASE_URL` is unset), approval still succeeds and the flash says the requester email was not sent.
+
 ## v0.18.9 — Notification polish
 
 The collapsed Settings → Notifications summary now shows whether request alerts are configured (**request alerts on/off** — from ntfy, a requests-enabled webhook or an admin push device) and the admin push state (**push N (M failing)** or **push off**). Whenever any notification delivery is failing or dead, every admin page shows a compact warning link in the header that leads to delivery history (previously this was only visible on Inventory). The empty delivery-history page now links to Settings → Notifications and the Requests page.
