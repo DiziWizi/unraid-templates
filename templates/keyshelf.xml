@@ -17,7 +17,16 @@
   <ExtraSearchTerms>keys game keys steam spare keys gift keys key sharing key shelf share links</ExtraSearchTerms>
   <Requires>Writable appdata folder; the container starts as root briefly to chown /data to PUID:PGID, then drops privileges to that user. Container has no shell (distroless); read the first-boot admin password in the Docker tab logs. Maintenance commands run via `docker exec keyshelf /keyshelf doctor|backup|reset-password|shares …` (offline `restore/rekey/vacuum` via a one-shot `docker run` after `docker stop keyshelf`).</Requires>
   <ExtraParams>--log-driver json-file --log-opt max-size=10m --log-opt max-file=3 --user 0:0 --read-only --tmpfs /tmp --security-opt=no-new-privileges:true</ExtraParams>
-  <Changes>### 2026-12-22 — 0.18.6 UX audit batch 3: accessibility and mobile
+  <Changes>### 2026-12-22 — 0.18.9 Notification polish: pills, global failure warning, links
+- Settings summary adds request alerts on/off and push device count/failing pills; failed-delivery header warning on every admin page; notifications empty state links to Settings and Requests. No schema change.
+
+### 2026-12-22 — 0.18.8 Push device health, recipient opt-in, count-aware push
+- Settings lists admin push devices with failing state and per-device Remove; pending page persists opt-in across tabs, shows device count, gives iPhone/iPad Home Screen steps and sends a confirmation push on subscribe (access.push_on); request/reminder push bodies include pending count. No schema change.
+
+### 2026-12-22 — 0.18.7 Request alerting reliability
+- Live Requests badge/count/title/app badge on every admin page without notification opt-in; Requests page shows new-request bar, alert readiness + setup callout + last-alert failure banner + Send test request alert; reminders default 4h, repeat up to 5 over 7 days, per-request Remind me and waiting time; request.created exempt from per-link cooldown. No schema change.
+
+### 2026-12-22 — 0.18.6 UX audit batch 3: accessibility and mobile
 - Main landmark, one h1 per page and skip link; share ticket titles h2; global dialog focus trap + focus restore; single PIN action label; role=search on search field; role slots for ARIA labels; constant toggle labels with aria-pressed; live regions for copy and error toasts; chip-label contrast; mobile pool state badge, single-row pool actions, 44px file input. No schema change.
 
 ### 2026-12-22 — 0.18.5 UX audit batch 2: copy and recovery polish
