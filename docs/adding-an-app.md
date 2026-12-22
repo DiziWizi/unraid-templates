@@ -53,6 +53,8 @@ Rules of thumb:
 - **`Required="true"` only on Port/Path and values the app truly needs**; optional and advanced settings get `Display="advanced"`, and secrets get `Mask="true"`.
 - **`Required="true"` on Port/Path for Unraid**; the **Default** values are what most users will accept — make them sane (`99`/`100` for PUID/PGID, `/mnt/user/appdata/<app>` for appdata).
 - **Defaults should work out of the box** on a standard Unraid box. Document anything unusual in `<Requires>` and the app doc.
+- **Large model/weight storage defaults to a pool path** (`/mnt/cache/appdata/<app>`), never `/mnt/user`: shfs/FUSE breaks `O_DIRECT` reads and mmap and slows multi-GB files. Put weights on a separate Path field from small appdata when possible, and say so in `<Requires>`.
+- **Wrapper images for upstream engines:** when the upstream image is a binary + flags with no downloader, wrap it in a thin image that provisions pinned weights (SHA-256 manifest) and maps template env to the engine argv; keep the template fields simple (drop-downs, one toggle per trade-off) and add an `EXTRA_ARGS` escape hatch.
 - **`ExtraParams`**: CA's parser may reject or rewrite unsafe Docker flags; keep this list short and explain why each flag is needed. Prefer handling root/ownership inside the container (PUID/PGID) over `--privileged`.
 - Keep `ca_profile.xml`'s `<Profile>` plain text (no Markdown markup) so the portal preview reads cleanly.
 
