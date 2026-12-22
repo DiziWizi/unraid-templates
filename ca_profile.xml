@@ -4,8 +4,6 @@
 
 Currently includes KeyShelf: a small self-hosted shelf for spare game and software keys. Add keys, links or instruction-only items, organise them by platform, and share them with a link that supports optional PIN, identifier and approval gates. A key is revealed only when the recipient confirms Redeem; codes are encrypted at rest and never appear in the share list. Ships as one Go binary with SQLite in a single container (linux/amd64 + linux/arm64), with a Concept C ticket-style UI, light/dark themes, CSV import/export, QR codes and optional ntfy approval notifications.
 
-Also includes xe-serve-b580: runs Qwen4-35B-A3B on an Intel Arc B580 at ~80–120 tokens/s with the xe-serve native Level-Zero engine. The template downloads the pinned EXL3 checkpoint, PLE n-gram table and MTP sidecar on first start (~29 GB, resumable, checksum-verified), keeps the routed MoE experts pinned in host RAM, streams the PLE table from NVMe, and serves an OpenAI- and Anthropic-compatible API on port 8000. Requires a Battlemage GPU on Unraid's xe driver (Unraid 7.4+), ReBAR, an NVMe pool path for weights, and free RAM for the pinned experts.
-
 More apps will be added as templates/*.xml in this repository. Report problems via the repository Issues page.</Profile>
   <Icon>https://raw.githubusercontent.com/DiziWizi/unraid-templates/main/icon.svg</Icon>
   <WebPage>https://github.com/DiziWizi/unraid-templates</WebPage>
