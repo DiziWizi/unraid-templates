@@ -17,7 +17,10 @@
   <ExtraSearchTerms>keys game keys steam spare keys gift keys key sharing key shelf share links</ExtraSearchTerms>
   <Requires>Writable appdata folder; the container starts as root briefly to chown /data to PUID:PGID, then drops privileges to that user. Container has no shell (distroless); read the first-boot admin password in the Docker tab logs. Maintenance commands run via `docker exec keyshelf /keyshelf doctor|backup|reset-password|shares …` (offline `restore/rekey/vacuum` via a one-shot `docker run` after `docker stop keyshelf`).</Requires>
   <ExtraParams>--log-driver json-file --log-opt max-size=10m --log-opt max-file=3 --user 0:0 --read-only --tmpfs /tmp --security-opt=no-new-privileges:true</ExtraParams>
-  <Changes>### 2026-12-22 — 0.19.1 Requester key-ready email template (Option C)
+  <Changes>### 2026-12-22 — 0.19.2 UX-check fixes for notifications, SMTP and Require email
+- Share-sheet Require email click order; conditional gate email hint; pending copy reconciled; failed-delivery warning moved to slim bar (delivery wording, mobile overlap fixed); Requests spacing; share-detail checkbox coupling + Email label lock; 'Email required + approval' summary; history label dedupe + email settings link; SMTP incomplete status/placeholder/copy; failure banner wording; 44px Steam sync chip. No schema change.
+
+### 2026-12-22 — 0.19.1 Requester key-ready email template (Option C)
 - Requester approval email uses the branded plain-text layout: headline, indented share link, Requested as line, personal-link warning, owner footer (share owner or global owner). Subject unchanged; no schema change.
 
 ### 2026-12-22 — 0.19.0 SMTP channel and Require email address for approval-gated shares
