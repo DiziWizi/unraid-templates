@@ -33,8 +33,8 @@ body:
     id: app_version
     attributes:
       label: App version
-      description: KeyShelf — from `http://<server>:<port>/healthz` (the `version` field) or the release tag. xe-serve-b580 — the image tag (e.g. v0.18.0-1) from the template changelog / Docker page.
-      placeholder: e.g. v0.19.2 (KeyShelf) or v0.18.0-1 (xe-serve-b580)
+      description: KeyShelf — from `http://<server>:<port>/healthz` (the `version` field) or the release tag. xe-serve-b580 — the image tag (e.g. v0.18.0-3) from the template changelog / Docker page.
+      placeholder: e.g. v0.19.2 (KeyShelf) or v0.18.0-3 (xe-serve-b580)
     validations:
       required: true
   - type: textarea
