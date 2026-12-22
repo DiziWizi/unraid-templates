@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        **Never paste share links, redeem codes, admin passwords, `secret.key`, `KEYSHELF_SECRET` or ntfy tokens into this issue.** Redact or remove them before pasting logs or screenshots.
+        **Never paste share links, redeem codes, admin passwords, `secret.key`, `KEYSHELF_SECRET`, ntfy tokens, API keys (`XES_API_KEY`) or `HF_TOKEN` values into this issue.** Redact or remove them before pasting logs or screenshots.
 
         This tracker covers templates and documentation in `DiziWizi/unraid-templates`. For app bugs, include your Unraid version, the app version and relevant container logs. KeyShelf 0.3.8+ (including 0.4.0) can produce a redacted diagnosis with `docker exec keyshelf /keyshelf doctor` — its output contains no secrets, share links or codes and can be pasted here (review it first if you prefer).
   - type: dropdown
@@ -16,6 +16,7 @@ body:
       options:
         - KeyShelf (container install, settings, logs)
         - KeyShelf (web UI or behaviour)
+        - xe-serve-b580 (container install, model download, API)
         - Template repository or documentation
         - Other
     validations:
@@ -31,9 +32,9 @@ body:
   - type: input
     id: app_version
     attributes:
-      label: KeyShelf version
-      description: From `http://<server>:<port>/healthz` (the `version` field) or the release tag / template changelog.
-      placeholder: e.g. v0.4.0
+      label: App version
+      description: KeyShelf — from `http://<server>:<port>/healthz` (the `version` field) or the release tag. xe-serve-b580 — the image tag (e.g. v0.18.0-3) from the template changelog / Docker page.
+      placeholder: e.g. v0.19.2 (KeyShelf) or v0.18.0-3 (xe-serve-b580)
     validations:
       required: true
   - type: textarea
@@ -48,7 +49,7 @@ body:
     id: logs
     attributes:
       label: Relevant container logs (redacted)
-      description: Docker → Logs for the KeyShelf container, and optionally the output of `docker exec keyshelf /keyshelf doctor` (it never prints secrets, share links or codes). Remove share links, tokens, codes, passwords and encryption secrets first.
+      description: Docker → Logs for the container. KeyShelf: optionally `docker exec keyshelf /keyshelf doctor` (it never prints secrets, share links or codes). xe-serve-b580: include the lines from startup through the first error, especially `devices:` and `[doctor]` lines, and `docker exec xe-serve-b580 xe-serve --version`; remove API keys/HF tokens first.
       render: text
       placeholder: Paste redacted log lines here...
   - type: input
@@ -61,7 +62,7 @@ body:
     attributes:
       label: Confirmations
       options:
-        - label: I have redacted share links, codes, admin passwords, `secret.key` / `KEYSHELF_SECRET` and ntfy tokens from this issue and any logs/screenshots.
+        - label: I have redacted share links, codes, admin passwords, `secret.key` / `KEYSHELF_SECRET`, ntfy tokens, API keys and HF tokens from this issue and any logs/screenshots.
           required: true
         - label: I checked the app documentation and Docker → Logs before reporting.
           required: true
