@@ -9,15 +9,6 @@ Community Applications templates for self-hosted apps, maintained by DiziWizi. O
 | **KeyShelf** | Private shelf for spare game and software keys; pooled tickets, pool-live share links, PIN/identifier/approval gates, redeemer prompt, optional redemption caps, notify-on-redeem, expiry digest, pool tags, embeds and reveal-on-redeem | [KeyShelf docs](https://github.com/DiziWizi/unraid-templates/blob/main/docs/apps/keyshelf.md) | [`templates/keyshelf.xml`](https://github.com/DiziWizi/unraid-templates/blob/main/templates/keyshelf.xml) | `ghcr.io/diziwizi/keyshelf:latest` (public, amd64 + arm64) |
 | **xe-serve-b580** | Runs Qwen4-35B-A3B on an Intel Arc B580 (~80–120 tok/s) with the xe-serve native Level-Zero engine; downloads pinned EXL3 + PLE + MTP weights on first start, keeps MoE experts in host RAM, streams the PLE table from NVMe, serves an OpenAI/Anthropic API on port 8000 | [xe-serve-b580 docs](https://github.com/DiziWizi/unraid-templates/blob/main/docs/apps/xe-serve-b580.md) | [`templates/xe-serve-b580.xml`](https://github.com/DiziWizi/unraid-templates/blob/main/templates/xe-serve-b580.xml) | `ghcr.io/diziwizi/xe-serve-b580-unraid:latest` (public, amd64) |
 
-### Recent highlights — KeyShelf 0.5.0
-
-- **Pooled tickets:** codes for the same title appear as one ticket with an available count and the earliest available expiry; Redeem takes the nearest-expiry code and Show key lists every code this browser claimed. Link and instruction items stay individual tickets.
-- **Pool-live share links:** share links pick pools at creation; new codes added to a shared title appear on active links immediately. Editing a share still changes gates and settings only.
-- **Admin pools:** one inventory row per product with counts and expiry range; expand to edit, mark redeemed, restore or delete individual codes, and use pool actions to share, add a code, edit title/tag, edit details or delete the pool.
-- **Pool tags:** choose Games, Software, Coupon or In-App per pool (platform default tags, bulk 6th field, CSV Tag column and import rules, tag filter and badges).
-- **Embeds & dates:** share links show a branded preview card without revealing gated content; dates follow the browser locale while keeping the stored timezone.
-- **Upgrade:** schema v5 migrates automatically (back up first with `docker exec keyshelf /keyshelf backup --with-secret`); refresh open share tabs from v0.4.0 once. No new template settings are required.
-
 ## Install from Community Apps (recommended)
 
 1. In Unraid, open **Apps**, search for the app (e.g. **KeyShelf**), and click **Install**.
@@ -30,11 +21,12 @@ If an app doesn't show up in Apps yet, use **Apps → Update Applications** to r
 
 ### Install without Community Apps (testing / manual)
 
-Each template's raw URL can be used directly. For example, KeyShelf:
+Each template's raw URL can be used directly:
 
-`https://raw.githubusercontent.com/DiziWizi/unraid-templates/main/templates/keyshelf.xml`
+- KeyShelf: `https://raw.githubusercontent.com/DiziWizi/unraid-templates/main/templates/keyshelf.xml`
+- xe-serve-b580: `https://raw.githubusercontent.com/DiziWizi/unraid-templates/main/templates/xe-serve-b580.xml`
 
-Either download the XML and save it as `/boot/config/plugins/dockerMan/templates-user/keyshelf.xml` on your Unraid server (then choose it in **Docker → Add Container → Template**), or recreate the container manually using the settings in the app's documentation.
+Download the XML, save it as `/boot/config/plugins/dockerMan/templates-user/<app>.xml` on your Unraid server (then choose it in **Docker → Add Container → Template**), or recreate the container manually using the settings in the app's documentation.
 
 ## Before you install
 
@@ -46,7 +38,7 @@ Either download the XML and save it as `/boot/config/plugins/dockerMan/templates
 
 ## Support
 
-Open an issue in this repository for template problems (wrong setting, icon, install step). For app bugs or feature requests, include your Unraid version, the app version (shown in the UI or `/healthz` for KeyShelf) and relevant container logs — never paste secrets, share links or codes.
+Open an issue in this repository for template problems (wrong setting, icon, install step). For app bugs or feature requests, include your Unraid version, the app version (KeyShelf: the `version` field at `/healthz`; xe-serve-b580: the image tag from the template changelog or Docker page) and relevant container logs — never paste secrets, API keys, tokens, share links or codes. Each app's documentation has its own troubleshooting section and support notes.
 
 ## Adding a new app to this repository
 
