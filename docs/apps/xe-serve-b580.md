@@ -31,11 +31,11 @@ There is no web UI. Point chat clients, OpenCode, or scripts at `http://<server>
 ## What it does
 
 - **Pinned weights with integrity checks.** Model files are addressed by Hugging Face repo commit SHA and verified on download (SHA-256 for the large safetensors/bin files, size for tiny non-LFS configs). `.ok` markers make later starts instant.
-- **The tested Arc B580 recipe, long-context defaults.** `--moe-cache-slots auto --moe-host-gb 14 --ngram-residency nvme --kv-quant int4 --max-seq 262144 --prefix-cache --vision <sidecar> --vision-residency ram --mtp-k 3` plus `XE_HC_G32=0`. Context ≥ 196608 forces KV quant int4 automatically.
+- **The tested Arc B580 recipe, long-context defaults.** `--moe-cache-slots auto --moe-host-gb 14 --ngram-residency nvme --ngram-cache-mb 256 --kv-quant int4 --max-seq 262144 --prefix-cache --served-model-name qwen4 --vision <sidecar> --vision-residency ram --mtp-k 3` plus `XE_HC_G32=0`. Context ≥ 196608 forces KV quant int4 automatically.
 - **Vision on by default.** `Vision = true` downloads the BF16 Qwen4 ViT sidecar (`qwen4_vision.safetensors`, 852 MiB) and passes it explicitly with `--vision-residency ram`; the EXL3 checkpoint embeds F16 vision weights, which xe-serve auto-disables (explicit use fails closed).
 - **16 GB+ cards.** `Model = 4.17` downloads the EXL3 4.17 checkpoint (~20.3 GB) for Pro B50 / B60 / B65 / B70; the 12 GB B580 stays on 3.65 or 3.17.
 - **Download-only mode.** `Download weights only = true` provisions and verifies the selected files, then exits 0 without starting the server (useful for pre-seeding `/models` before first use, or from a machine without the GPU).
-- **Almost everything is a template field.** Model (3.65 / 3.17 / 4.17), the **INT8 PLE + RAM** toggle, context length, KV quant, MTP depth, MoE host RAM, Vision, max concurrency, prefill slicing, persistent prefix cache, API key, and an advanced Extra arguments box.
+- **Almost everything is a template field.** Model (3.65 / 3.17 / 4.17), the **INT8 PLE + RAM** toggle, context length, KV quant, MTP depth, MoE host RAM, Vision, max concurrency, prefill slicing, prefix-cache RAM/NVMe/system-prompt pinning, PLE row cache, served model name, reasoning effort / thinking budget, request logging, API key, and an advanced Extra arguments box.
 - **Preflight in the log.** Free-space check before downloading, FUSE warning for `/mnt/user`, RAM headroom warning for the MoE host tier, context vs KV-quant warning, and the engine's own `xe-serve doctor` output.
 
 ## Requirements
@@ -110,7 +110,15 @@ This downloads, resumes, and SHA-256-verifies exactly what the selected fields n
 | Vision | `XES_VISION` | `true` | Image/video input; downloads the 852 MiB BF16 sidecar and keeps it in RAM (~1 GiB, not VRAM) |
 | Max concurrent requests *(advanced)* | `XES_MAX_CONCURRENT` | `1` | `1`/`2`/`4`; each extra slot needs KV/state budget and can shorten usable context |
 | Prefill layer slice *(advanced)* | `XES_PREFILL_SLICE` | `0` | `0` = engine default; `2`/`4` interleaves prefill for steadier latency under long prompts |
-| Persistent prefix cache (NVMe) *(advanced)* | `XES_PREFIX_NVME` | `false` | Stores prefix snapshots in `/data/prefix` (32 GiB shared cap by default) |
+| Persistent prefix cache (NVMe) *(advanced)* | `XES_PREFIX_NVME` | `false` | Stores prefix snapshots in `/data/prefix`; survives container restarts |
+| NVMe prefix cache size (GiB) *(advanced)* | `XES_PREFIX_NVME_GB` | `32` | Shared GiB limit for `/data/prefix` when persistent prefix cache is on |
+| Prefix cache RAM (MB) *(advanced)* | `XES_PREFIX_CACHE_MB` | `auto` | Tier-2 host-RAM budget (`auto` = up to 4 GiB, at most 25% of free RAM; `0` = live-slot only; or 1024–8192) |
+| Pinned system-prompt snapshots *(advanced)* | `XES_PREFIX_SYSTEM_MAP` | `0` | Pin N distinct system-prompt base snapshots in Tier-2 RAM so they resist eviction; ideal for agent clients |
+| PLE row cache (MB) *(advanced)* | `XES_NGRAM_CACHE_MB` | `256` | Row cache for the NVMe PLE table (16..16384); 1024–2048 can raise hit rate with spare RAM |
+| Served model name *(advanced)* | `XES_SERVED_MODEL_NAME` | `qwen4` | Model id in `/v1/models` and responses; stays stable across EXL3 version switches |
+| Reasoning effort *(advanced)* | `XES_REASONING_EFFORT` | `default` | Server default: `default`, `low`, `medium`, `high`, `xhigh`, or `off` (`--no-think`) |
+| Thinking token budget *(advanced)* | `XES_THINKING_BUDGET` | `unset` | Hard cap on thinking tokens (`--thinking-token-budget N`) when a request does not set one |
+| Request logging *(advanced)* | `XES_LOG_REQUESTS` | `false` | One `[req]` line per request; requires Max concurrent requests ≥ 2 |
 | API key *(advanced, masked)* | `XES_API_KEY` | empty | Optional bearer key; exported as `XE_API_KEY`, never on the command line |
 | HC G32 *(advanced)* | `XE_HC_G32` | `0` | MTP tuning; `0` is +5% on native B580, use `1` only if MTP mispredicts |
 | Auto profile *(advanced)* | `XES_AUTO` | `false` | Use `xe-serve run` (auto hardware profile) instead of the pinned recipe |
@@ -145,7 +153,7 @@ If a download fails, the `.part` is kept — restart the container and it resume
 [2026-12-22T08:31:12Z] Level Zero devices: Device 0: Intel(R) Arc(TM) B580 Graphics|VRAM 11.33 GiB
 [2026-12-22T08:31:12Z] running: xe-serve doctor (advisory)
 [doctor] ...
-[2026-12-22T08:31:13Z] exec: xe-serve serve --model /models/Qwen4-35B-A3B-exl3-3.65 --ngram-table /models/PLE/ngram_lm4_row128.bin --ngram-residency nvme --moe-cache-slots auto --moe-host-gb 14 --moe-hot-profile /data/qwen4-exl3-3.65.xeh1 --kv-quant int4 --max-seq 262144 --prefix-cache --host 0.0.0.0 --port 8000 --mtp-weights /models/PLE/qwen4_mtp_1207_xebit4.safetensors --mtp-k 3 --vision /models/PLE/qwen4_vision.safetensors --vision-residency ram
+[2026-12-22T08:31:13Z] exec: xe-serve serve --model /models/Qwen4-35B-A3B-exl3-3.65 --ngram-table /models/PLE/ngram_lm4_row128.bin --ngram-residency nvme --ngram-cache-mb 256 --moe-cache-slots auto --moe-host-gb 14 --moe-hot-profile /data/qwen4-exl3-3.65.xeh1 --kv-quant int4 --max-seq 262144 --prefix-cache --served-model-name qwen4 --host 0.0.0.0 --port 8000 --mtp-weights /models/PLE/qwen4_mtp_1207_xebit4.safetensors --mtp-k 3 --vision /models/PLE/qwen4_vision.safetensors --vision-residency ram
 ```
 
 Good signs: `weights to fetch` matches your free space, `Level Zero devices` lists the Arc card, `[doctor]` has no FAIL lines, and the final `exec:` line carries the flags you expect. `WARN: models path is on 'fuse…'` means your Models path is on `/mnt/user` — move it.
@@ -178,7 +186,17 @@ curl -s http://<server>:8000/v1/chat/completions -H 'Content-Type: application/j
 }'
 ```
 
-Anthropic-compatible: `POST /v1/messages` with `x-api-key: <API key>` (or `Authorization: Bearer`). Health: `GET /health`. If an **API key** is set in the template, send it as `Authorization: Bearer <key>` (or `x-api-key`) on every request except `/health`.
+Anthropic-compatible: `POST /v1/messages` with `x-api-key: YOUR_API_KEY` (or `Authorization: Bearer`). Responses API: `/v1/responses`. Health: `GET /health`. If an **API key** is set in the template, send it as `Authorization: Bearer KEY` (or `x-api-key`) on every request except `/health` and `OPTIONS`.
+
+OpenAI SDK (Python):
+
+```python
+from openai import OpenAI
+client = OpenAI(base_url="http://<server>:8000/v1", api_key="YOUR_API_KEY")
+r = client.chat.completions.create(model="qwen4", messages=[{"role": "user", "content": "Hello"}])
+```
+
+The served model id is **`qwen4`** by default (`Served model name`), so client configs stay valid when you switch EXL3 3.65 / 3.17 / 4.17.
 
 The engine keeps a prefix cache by default, so multi-turn agents and repeated system prompts avoid reprocessing. Extended reasoning is emitted as ordinary reasoning content in the stream — clients that support `reasoning_content`/thinking blocks handle it directly.
 
@@ -216,7 +234,12 @@ What each knob does:
 - **Vision = true (default)** — downloads the 852 MiB BF16 ViT sidecar and keeps it in RAM (`--vision-residency ram`); adds ~1 GiB RAM and ~72 ms/image. Costs +1.0 GiB VRAM instead if placed there.
 - **Max concurrent requests** — 1 is right for single-agent use. 2–4 lets parallel clients share the server; each slot needs its own KV/state budget and `--log-requests` (available via Extra arguments once ≥2) prints per-request tok/s, queue and cache lines.
 - **Prefill layer slice = 2** — interleaves prefill chunks between layers for steadier latency on long prompts; prefill stays near the same speed. The Pro B60/B70 recipes use it.
-- **Persistent prefix cache (NVMe)** — writes prefix snapshots to `/data/prefix` (32 GiB shared cap by default; tune with `Extra arguments = --prefix-cache-nvme-gb N`). Restarts keep long-context warm starts; costs NVMe writes.
+- **Persistent prefix cache (NVMe)** — writes prefix snapshots to `/data/prefix` (size via `NVMe prefix cache size`, default 32 GiB). Restarts keep long-context warm starts; costs NVMe writes.
+- **Prefix cache RAM / pinned system-prompt snapshots** — the in-memory Tier-2 budget defaults to auto (up to 4 GiB, at most 25% of free RAM); a fixed 4096 MB keeps more 256K/512K snapshots warm. Pinning 1–4 system-prompt base snapshots is the biggest win for agent clients: a large constant system prompt stops being re-prefilled after eviction and spills to NVMe when persistent cache is on.
+- **PLE row cache (MB)** — the NVMe-resident LM4 table is read with `O_DIRECT` through a 256 MiB row cache; with ~32 GiB free, 1024–2048 uses spare RAM for a better hit rate.
+- **Reasoning effort / thinking budget** — server-side defaults for clients that don't send their own: `Reasoning effort = low|medium|high|xhigh|off` and `Thinking token budget = 2048..32768` (`--thinking-token-budget N`). Caps runaway thinking on long agent turns; add `--thinking-budget-message default` via Extra arguments for a wrap-up cue.
+- **Served model name** — advertises `qwen4` in `/v1/models` regardless of which EXL3 folder is active.
+- **Request logging** — `true` (with Max concurrent ≥ 2) prints one `[req]` line per request: prompt/cached/recomputed tokens, `queue_ms`, wait reason, prefix tier (`live`/`snapshot`/`miss`), outcome. Pair with `/metrics` for dashboards.
 - **Auto profile = true** — runs `xe-serve run` so the engine applies its own `--auto` hardware mapping; explicit template values still win. Useful after an engine upgrade changes defaults.
 - **Extra arguments** — anything in the [engine CLI](https://github.com/SergiioB/xe-serve/blob/main/docs/CLI-REFERENCE.md).
 
@@ -232,7 +255,18 @@ The entrypoint already prints the doctor summary at every start (`[doctor] …` 
 
 ## Health, logs and container commands
 
-- **Health:** `GET http://<server>:8000/health` (also the Docker HEALTHCHECK; a 1-hour start period covers the first-run download, so the container is not marked unhealthy while downloading).
+- **Health:** `GET http://<server>:8000/health` (also the Docker HEALTHCHECK; a **4-hour** start period covers a slow ~30 GB first download, so Docker/Unraid do not report Unhealthy while the model is still being provisioned). `/health` is exempt from the API key and returns JSON: `status`, `model`, `architecture`, `device`, `vram_gib`, `vram_kv_pool_gib`, `max_seq`, `effective_max_seq`, `kv_pool_capacity_tokens`, `kv_pool_used_tokens`, `kv_pool_free_tokens`, `compact_at_tokens`, `version`.
+- **Unraid health indicator:** the Docker tab shows Healthy / Unhealthy / No health check from the image HEALTHCHECK (30 s interval, 5 s timeout, 3 retries). Unraid does not auto-restart unhealthy containers; use Autoheal or a User Script (`docker inspect --format '{{.State.Health.Status}}' xe-serve-b580`) if you want that.
+- **Metrics:** `GET /metrics` exposes Prometheus series (VRAM/KV pool, prefix cache, response history, and with Max concurrent ≥ 2 the scheduler queue gauges and histograms). It requires `Authorization: Bearer KEY` when an API key is set. Example scrape config:
+
+  ```yaml
+  - job_name: xe-serve-b580
+    metrics_path: /metrics
+    authorization:
+      credentials: YOUR_API_KEY
+    static_configs:
+      - targets: ["SERVER:8000"]
+  ```
 - **Logs:** Docker → Logs. The container uses json-file with 10 MB × 3 rotation. The startup log contains the recipe line, download progress, the `--list-devices` output, warnings, doctor output, and the exact `exec: …` command line.
 - **Passthrough commands:** `docker run --rm --device=/dev/dri ghcr.io/diziwizi/xe-serve-b580-unraid:latest --list-devices` — any arguments are passed straight to `xe-serve` (`--version`, `--list-devices`, `doctor --json`, `serve --help`).
 
@@ -252,6 +286,9 @@ The entrypoint already prints the doctor summary at every start (`[doctor] …` 
 | Load is very slow (>2–3 min) after download finished | Expected — mmap/O_DIRECT page-in of experts and PLE rows on first requests; the prefix cache warms up. Check the Models path is NVMe, not array HDD or shfs. |
 | Decode much slower than ~80 tok/s | Is the GPU headless? Is `/dev/dri` passed? Is `MoE host RAM` below 14 (experts streaming)? Is **INT8 PLE** on with insufficient RAM (warning in log)? Look at doctor output for pinning or `O_DIRECT` failures. |
 | `XES_MAX_SEQ=… needs KV quant int4 … overriding` warning | Expected if you set KV quant `int8`/`bf16` with context ≥ 196608: the entrypoint forces `int4` (only value that fits 12 GB at that length). |
+| `XES_LOG_REQUESTS=true requires XES_MAX_CONCURRENT >= 2` | Upstream `--log-requests` only works with ≥ 2 slots. Raise Max concurrent requests to 2/4 or turn Request logging off. |
+| Long agent turns re-prefill the system prompt after an idle period/restart | Enable persistent prefix cache (NVMe) and pin 1–4 system-prompt snapshots; optionally raise Prefix cache RAM to 4096 MB. |
+| Container shows Unhealthy while Docker → Logs is still downloading | First download exceeded the 4 h grace; it is still progressing (or pre-seed with Download weights only). It flips Healthy when the server answers `/health`. |
 | MTP loops/mispredicts | Set **HC G32** to `1` or **MTP depth** to `1`/`0`. |
 | Model `4.17` fails to load on a 12 GB card | 4.17 (~17 GiB decoder) needs a 16 GB+ card (Pro B50/B60/B65/B70). Use 3.65 or 3.17 on the B580. |
 | Port 8000 already in use | Change **API Port** in the template. |
