@@ -171,6 +171,10 @@ Approval only works on share links that also require an identifier gate. Since v
 
 Hidden controls now stay hidden on the browser/push settings and approval-pending page; long inline code/URL examples wrap and webhook help is type-specific; the mobile Settings TOC shows all six groups in two wrapping rows (static at ≤360px); coarse-pointer/mobile buttons, chips and disclosures meet 44px targets; Settings group notes are one-line; one delivery-history link remains; share-default and pending copy clarified.
 
+## v0.20.2 — Request controls and bulk decisions
+
+Requesters can cancel pending requests; admins can set automatic pending-request expiry, bulk approve/deny or approve all pending requests, and see key titles in the Requests list. Approval previews gain accessibility and browser checks. Schema v15.
+
 ## v0.20.1 — Approval request preview
 
 Approval-gated request and waiting pages now show a read-only list of available keys below the request card and separator, marked **Approval required** with no redeem controls until approved.
