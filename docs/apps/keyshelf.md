@@ -171,6 +171,10 @@ Approval only works on share links that also require an identifier gate. Since v
 
 Hidden controls now stay hidden on the browser/push settings and approval-pending page; long inline code/URL examples wrap and webhook help is type-specific; the mobile Settings TOC shows all six groups in two wrapping rows (static at ≤360px); coarse-pointer/mobile buttons, chips and disclosures meet 44px targets; Settings group notes are one-line; one delivery-history link remains; share-default and pending copy clarified.
 
+## v0.20.3 — Preview cap, archive, expiry emails, notes
+
+Approval previews cap at 8 cards with a Show more disclosure and item/key counts. Requests adds a 30-day Recently decided archive, bulk confirmations, an expiry preview count, optional requester messages, and expired-request emails using the new Request expired template. Schema v16.
+
 ## v0.20.2 — Request controls and bulk decisions
 
 Requesters can cancel pending requests; admins can set automatic pending-request expiry, bulk approve/deny or approve all pending requests, and see key titles in the Requests list. Approval previews gain accessibility and browser checks. Schema v15.
