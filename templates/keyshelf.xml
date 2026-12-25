@@ -17,7 +17,10 @@
   <ExtraSearchTerms>keys game keys steam spare keys gift keys key sharing key shelf share links</ExtraSearchTerms>
   <Requires>Writable appdata folder; the container starts as root briefly to chown /data to PUID:PGID, then drops privileges to that user. Container has no shell (distroless); read the first-boot admin password in the Docker tab logs. Maintenance commands run via `docker exec keyshelf /keyshelf doctor|backup|reset-password|shares …` (offline `restore/rekey/vacuum` via a one-shot `docker run` after `docker stop keyshelf`).</Requires>
   <ExtraParams>--log-driver json-file --log-opt max-size=10m --log-opt max-file=3 --user 0:0 --read-only --tmpfs /tmp --security-opt=no-new-privileges:true</ExtraParams>
-  <Changes>### 2026-12-22 — 0.20.0 Separate contact email, requester email lifecycle/templates, SMTP polish
+  <Changes>### 2026-12-25 — 0.20.1 approval request preview
+- Approval-gated identify/pending pages show read-only available keys below the request card/separator (Approval required, no redeem controls). No schema change.
+
+### 2026-12-22 — 0.20.0 Separate contact email, requester email lifecycle/templates, SMTP polish
 - Schema v14 adds access_requests.email (backfilled); Require email supports separate identifier + contact email (Email label stays single-field); Share defaults Require email; received + denied requester emails; editable ready/received/denied templates with placeholders; transport status on share detail/Requests; Send test email from unsaved settings; Keep admin email alerts generic toggle. No breaking changes.
 
 ### 2026-12-22 — 0.19.2 UX-check fixes for notifications, SMTP and Require email

@@ -171,6 +171,10 @@ Approval only works on share links that also require an identifier gate. Since v
 
 Hidden controls now stay hidden on the browser/push settings and approval-pending page; long inline code/URL examples wrap and webhook help is type-specific; the mobile Settings TOC shows all six groups in two wrapping rows (static at ≤360px); coarse-pointer/mobile buttons, chips and disclosures meet 44px targets; Settings group notes are one-line; one delivery-history link remains; share-default and pending copy clarified.
 
+## v0.20.1 — Approval request preview
+
+Approval-gated request and waiting pages now show a read-only list of available keys below the request card and separator, marked **Approval required** with no redeem controls until approved.
+
 ## v0.20.0 — Contact email, requester email lifecycle and templates, SMTP polish
 
 Approval-gated links that require an email address now store a separate contact email: with the identifier label set to `Email` the single field works as before, while any other label (for example Discord username) shows the identifier field plus a required Email address field. Admin Requests and request notifications show the contact email when it differs, and Share defaults has a **Require email address by default** option. Existing require-email requests are backfilled by the schema v14 migration.
