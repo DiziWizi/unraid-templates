@@ -26,8 +26,8 @@ Each template's raw URL can be used directly:
 
 - KeyShelf: `https://raw.githubusercontent.com/DiziWizi/unraid-templates/main/templates/keyshelf.xml`
 - xe-serve-b580: `https://raw.githubusercontent.com/DiziWizi/unraid-templates/main/templates/xe-serve-b580.xml`
-
 - Bowerbird: Play: `https://raw.githubusercontent.com/DiziWizi/unraid-templates/main/templates/bowerbird-play.xml`
+
 Download the XML, save it as `/boot/config/plugins/dockerMan/templates-user/<app>.xml` on your Unraid server (then choose it in **Docker → Add Container → Template**), or recreate the container manually using the settings in the app's documentation.
 
 ## Before you install
