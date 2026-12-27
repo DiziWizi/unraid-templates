@@ -7,6 +7,7 @@ Community Applications templates for self-hosted apps, maintained by DiziWizi. O
 | App | What it does | Documentation | Template | Image |
 | --- | --- | --- | --- | --- |
 | **KeyShelf** | Private shelf for spare game and software keys; pooled tickets, pool-live share links, PIN/identifier/approval gates, redeemer prompt, optional redemption caps, notify-on-redeem, expiry digest, pool tags, embeds and reveal-on-redeem | [KeyShelf docs](https://github.com/DiziWizi/unraid-templates/blob/main/docs/apps/keyshelf.md) | [`templates/keyshelf.xml`](https://github.com/DiziWizi/unraid-templates/blob/main/templates/keyshelf.xml) | `ghcr.io/diziwizi/keyshelf:latest` (public, amd64 + arm64) |
+| **Bowerbird: Play** | Single-container game-streaming appliance wrapping the Punktfunk host: HTTPS web console, sandboxed plugin runner with the Steam plugin, headless gamescope and PipeWire, host network and one GPU. Phase 1 image — the Appliance plugin page for game downloads, cache and Steam-library seeding arrives in a later phase | [Bowerbird: Play docs](https://github.com/DiziWizi/unraid-templates/blob/main/docs/apps/bowerbird-play.md) | [`templates/bowerbird-play.xml`](https://github.com/DiziWizi/unraid-templates/blob/main/templates/bowerbird-play.xml) | `ghcr.io/diziwizi/bowerbird-play:v0.1.0` (amd64; GHCR visibility pending) |
 | **xe-serve-b580** | Runs Qwen4-35B-A3B on an Intel Arc B580 (~80–120 tok/s) with the xe-serve native Level-Zero engine; downloads pinned EXL3 + PLE + MTP weights on first start, keeps MoE experts in host RAM, streams the PLE table from NVMe, serves an OpenAI/Anthropic API on port 8000 | [xe-serve-b580 docs](https://github.com/DiziWizi/unraid-templates/blob/main/docs/apps/xe-serve-b580.md) | [`templates/xe-serve-b580.xml`](https://github.com/DiziWizi/unraid-templates/blob/main/templates/xe-serve-b580.xml) | `ghcr.io/diziwizi/xe-serve-b580-unraid:latest` (public, amd64) |
 
 ## Install from Community Apps (recommended)
@@ -25,6 +26,7 @@ Each template's raw URL can be used directly:
 
 - KeyShelf: `https://raw.githubusercontent.com/DiziWizi/unraid-templates/main/templates/keyshelf.xml`
 - xe-serve-b580: `https://raw.githubusercontent.com/DiziWizi/unraid-templates/main/templates/xe-serve-b580.xml`
+- Bowerbird: Play: `https://raw.githubusercontent.com/DiziWizi/unraid-templates/main/templates/bowerbird-play.xml`
 
 Download the XML, save it as `/boot/config/plugins/dockerMan/templates-user/<app>.xml` on your Unraid server (then choose it in **Docker → Add Container → Template**), or recreate the container manually using the settings in the app's documentation.
 
@@ -34,6 +36,7 @@ Download the XML, save it as `/boot/config/plugins/dockerMan/templates-user/<app
 - **Hardware for xe-serve-b580:** an Intel Arc Battlemage GPU (B580 tuned) on the `xe` kernel driver, ReBAR enabled, ~29 GB free on an NVMe pool, and enough free RAM for the pinned experts (18 GiB for the default tier).
 - **Permissions (`PUID` / `PGID`)** — templates that support it handle ownership automatically on startup. If you change them from the defaults, use the UID/GID that owns your other appdata.
 - **Updates** — templates track the app's `:latest` image, so Unraid's normal **Update** flow picks up new versions. Check the app's docs/release notes before major upgrades.
+- **Bowerbird: Play pins its tag** (`v0.1.0`): Unraid's normal **Update** flow will not move it — edit the container's Repository field to the new tag or reinstall from the template when a release is published.
 - **Secrets** — appdata folders often contain secrets (API keys, encryption keys, the app database). Treat backups like passwords and never paste share links, codes or tokens into a public issue.
 
 ## Support
