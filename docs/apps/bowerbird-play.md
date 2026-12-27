@@ -2,7 +2,7 @@
 
 Bowerbird: Play turns a GPU-equipped Unraid server into a self-hosted game-streaming host. One container runs the Punktfunk host (streaming, session and input layer), its HTTPS web console, the sandboxed plugin runner, headless gamescope and PipeWire; the appliance supervisor is PID 1 and every Punktfunk service runs as the unprivileged `player` user (uid 1000). Native Punktfunk apps are the primary client; Moonlight is an opt-in LAN fallback.
 
-- Image: `ghcr.io/diziwizi/bowerbird-play:v0.1.0` (public, `linux/amd64`; `:latest` is also published)
+- Image: `ghcr.io/diziwizi/bowerbird-play:v0.2.0` (public, `linux/amd64`; `:latest` is also published)
 - Template: [`templates/bowerbird-play.xml`](https://github.com/DiziWizi/unraid-templates/blob/main/templates/bowerbird-play.xml)
 - Raw template URL (manual install): `https://raw.githubusercontent.com/DiziWizi/unraid-templates/main/templates/bowerbird-play.xml`
 
@@ -61,7 +61,7 @@ Download `https://raw.githubusercontent.com/DiziWizi/unraid-templates/main/templ
 
 ### Updates
 
-The template pins an image tag (`v0.1.0. New releases bump that tag through a template change, so a fresh install always gets the version the template names. An **already-installed** container keeps its own saved copy of the template — when a new version is released, either edit the container's **Repository** field to the new tag (e.g. `ghcr.io/diziwizi/bowerbird-play:v0.1.0`) or reinstall from the template. `ghcr.io/diziwizi/bowerbird-play:v0.1.0` is published for every release if you prefer to track the moving tag.
+The template pins an image tag (`v0.2.0. New releases bump that tag through a template change, so a fresh install always gets the version the template names. An **already-installed** container keeps its own saved copy of the template — when a new version is released, either edit the container's **Repository** field to the new tag (e.g. `ghcr.io/diziwizi/bowerbird-play:v0.2.0`) or reinstall from the template. `ghcr.io/diziwizi/bowerbird-play:v0.2.0` is published for every release if you prefer to track the moving tag.
 
 ## Settings
 
@@ -128,7 +128,7 @@ Run parameters the template adds (`ExtraParams`), all of them used by the tested
 - **Container log:** Unraid **Docker → Logs** (rotated, 10 MB × 3). The supervisor logs its account mapping, service starts and shutdown there.
 - **Per-service logs:** `/data/logs/` inside the container (root-only, rotated 16 MiB × 3) — one file per service, including the Punktfunk host and the web console.
 - **Console / management health:** `https://<unraid-ip>:47992/` answers `302 → /login`; the management API answers `401` without a bearer token. Both are up as soon as the container is running.
-- **Version:** the template's pinned image tag (see the changelog below) or `docker image inspect ghcr.io/diziwizi/bowerbird-play:v0.1.0`.
+- **Version:** the template's pinned image tag (see the changelog below) or `docker image inspect ghcr.io/diziwizi/bowerbird-play:v0.2.0`.
 
 ## Troubleshooting
 
