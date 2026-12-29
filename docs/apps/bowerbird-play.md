@@ -2,11 +2,11 @@
 
 Bowerbird: Play turns a GPU-equipped Unraid server into a self-hosted game-streaming host. One container runs the Punktfunk host (streaming, session and input layer), its HTTPS web console, the sandboxed plugin runner, headless gamescope and PipeWire; the appliance supervisor is PID 1 and every Punktfunk service runs as the unprivileged `player` user (uid 1000). Native Punktfunk apps are the primary client; Moonlight is an opt-in LAN fallback.
 
-- Image: `ghcr.io/diziwizi/bowerbird-play:v0.2.0` (public, `linux/amd64`; `:latest` is also published)
+- Image: `ghcr.io/diziwizi/bowerbird-play:v0.3.0` (public, `linux/amd64`; `:latest` is also published)
 - Template: [`templates/bowerbird-play.xml`](https://github.com/DiziWizi/unraid-templates/blob/main/templates/bowerbird-play.xml)
 - Raw template URL (manual install): `https://raw.githubusercontent.com/DiziWizi/unraid-templates/main/templates/bowerbird-play.xml`
 
-> **What v0.1.0 is.** This is the Phase 1 foundation: the appliance supervisor, the Punktfunk host and web console, the plugin runner and the Steam plugin. The **Appliance** plugin page — game downloads, cache management, Steam-library seeding — ships in a later phase, so this version does not download or install games for you, and signing in to Steam and launching a first title is still a manual step in the console. See [What it does](#what-it-does) for the exact list.
+> **What v0.3.0 is.** Phase 3: the **Appliance** plugin page is now in the Punktfunk console — game downloads (import an installed Steam library, or Steam store downloads through DepotDownloader with consent and a QR-first sign-in), cache management, health, logs with a redacted export bundle, an opt-in LAN cache relay, and gated rescue actions. Signing in to Steam and launching a first Proton title is still a manual step, and a real Steam QR scan / owned-title download has not been human-verified yet. See [What it does](#what-it-does) for the exact list.
 
 ## Quick start
 
@@ -20,24 +20,36 @@ Bowerbird: Play turns a GPU-equipped Unraid server into a self-hosted game-strea
 4. Open the **WebUI** button (or `https://<unraid-ip>:47992/`). The certificate is self-signed, so your browser will warn once.
 5. Get the console password: **Docker → Console** for this container (the console is a root shell in the container) and run
    `cat /data/home/player/.config/punktfunk/web-password`. The file is `KEY=value`; the value after the `=` is the login password. It is generated once and stays the same across restarts.
-6. Sign in, install the **Steam** plugin if you want it (**Plugins → Add → steam**), then pair a native Punktfunk client.
+6. Sign in, install the **Steam** plugin if you want it (**Plugins → Add → steam**), then pair a native Punktfunk client. The **Appliance** entry in the console sidebar opens the Appliance page (downloads, cache, health, logs, local clients, rescue, settings).
 
 ## What it does
 
-Shipped in **v0.1.0**:
+Shipped in **v0.3.0**:
 
 - One container, host network, one GPU, no nested Docker, no systemd init (the appliance supervisor is PID 1).
 - The **Punktfunk host**: streaming, session and input layer. Native Punktfunk apps pair with it over UDP 9777; discovery is UDP 5353; the management API is TCP 47990.
 - The **Punktfunk web console** at `https://<unraid-ip>:47992` — the one web interface, including the plugin UI origin on 47993.
 - The **plugin runner** (`punktfunk-scripting`) sandboxed with bubblewrap + pasta, with the **steam** plugin installable from the console. A `systemctl` shim lets the host restart the runner without systemd.
+- **The Appliance plugin page** — a first-party plugin (`@bowerbird/plugin-appliance` 0.1.0) built into the image as a self-contained bundle and installed into the player's Punktfunk config by the supervisor on first boot (and only when its version differs). The console lists it as **Appliance**; the page proxies a whitelist of `/api/*` routes to the appliance service over its Unix socket (`/data/appliance/appliance.sock`), so it adds **no** port. Seven tabs:
+  - **Downloads** — job list (state, progress, errors), **Import** for an already-installed Steam library under `/data/Steam` (builds a BLAKE3 manifest package in `/games` and re-seeds it), and **Steam store downloads** (see below).
+  - **Cache** — total/chunk/pinned usage, ceiling, package table, **Evict unpinned** with a target size, **Remove** a package (the seeded Steam copy is kept).
+  - **Health** — service table (state, pid, user, restarts), uptime, paths and writability, cache/job summary, Punktfunk management reachability, supervisor snapshot, GPU cards/VRAM when readable.
+  - **Logs** — per-service tail (line count) and **Export Logs**: a redacted `.tar.gz` bundle of the service logs.
+  - **Local clients** — the opt-in LAN cache relay (off by default) with token reveal/rotate, the published packages a LAN client can pull, and the `bowerbird-cache` CLI examples.
+  - **Rescue** — **off unless enabled in Settings**: restart Punktfunk, restart console, restart plugin runner, end stale session. Each action is double-confirmed (a dialog that makes you type the action name). There is **no reboot or power control**.
+  - **Settings** — `rescue_enabled`, `max_cache_bytes`, the current `local_relay_enabled` value, and plugin/service facts.
+- **The appliance service** (`appliance-service`, running as the `app` account at PUID:PGID): the Unix-socket HTTP/JSON API behind the page — BLAKE3 chunk cache under `/cache`, manifest download jobs with staging/resume/tamper detection and atomic publish under `/games`, cache eviction with pinning, Steam-library seeding (`libraryfolders.vdf` + `appmanifest_<appid>.acf`) into `/data/Steam`, settings, health, the supervisor seam proxy (logs/rescue) and the optional LAN relay.
+- **Steam store downloads** (Downloads tab): DepotDownloader is **not** in the image — it is fetched from GitHub only after you tick consent to its GPL-2.0 licence (pinned version 3.4.0, archive and binary SHA-256 verified), and can be removed again. Sign-in is **QR-first** (scan the rotating code in the Steam Mobile App) with a **Steam account password + Steam Guard** fallback; the password is sent once to the local appliance service over its Unix socket, handed to the downloader over a pseudo-terminal, and never stored, logged or kept in the page. Jobs are cancelled, retried or wiped from the same card. **There is no owned-app listing**: a title is queued by app id and must be owned by the signed-in account; DRM-protected titles still launch through Steam. Signing in with your Steam client and using **Import** (route A) needs no store credentials and stays the default.
+- **Local cache relay** (`Local clients` tab): an opt-in, GET-only, plain-HTTP listener on port 48200 with a bearer token, **off by default** — no listener and no token file until you enable it. The `bowerbird-cache` CLI ships in the image (`/usr/local/bin/bowerbird-cache`, also cross-buildable for macOS): `list`, `fetch`, `verify` — it verifies every chunk's BLAKE3 hash and materialises a local Steam library (`appmanifest_<appid>.acf` + `libraryfolders.vdf`). There is **no transparent Steam-CDN MITM**: the relay is an explicit pull tool you run on the LAN PC.
 - **Headless compositor** (gamescope) and **PipeWire** for the streaming session, all running as `player` (uid 1000).
 - **Private `/dev/input`**: a tmpfs inside the container where `appliance-udev` publishes every host input device as `root:input 0660`, plus virtual gamepads through `/dev/uinput`.
 
-Not yet shipped (later phases):
+Still manual / not shipped:
 
-- The **Appliance plugin page**: game downloads, cache management, Steam-library seeding, health and rescue.
-- A background **appliance service** (`appliance-service`); the supervisor's slot for it reports `absent` in this release.
-- Any automatic Steam sign-in. Signing in to Steam and launching a first Proton title is manual.
+- **Signing in to Steam and launching a first Proton title** — do it in the Steam UI on the streamed display (`docs/steam-proton-check.md` in the source repository).
+- **A real Steam QR scan and an owned-title download have not been human-verified yet** — the automated gates drive the store lane to `qr_pending` and then cancel; they never scan a code or send a password.
+- **No multi-seat**, no per-user accounts, no library catalogue of its own, no host reboot/power control.
+- **The LAN relay is plain HTTP with one shared bearer token**: trusted LAN or VPN only, read-only, no TLS, no per-client tokens (rotating the token breaks existing clients).
 
 ## Requirements
 
@@ -61,7 +73,7 @@ Download `https://raw.githubusercontent.com/DiziWizi/unraid-templates/main/templ
 
 ### Updates
 
-The template pins an image tag (`v0.2.0. New releases bump that tag through a template change, so a fresh install always gets the version the template names. An **already-installed** container keeps its own saved copy of the template — when a new version is released, either edit the container's **Repository** field to the new tag (e.g. `ghcr.io/diziwizi/bowerbird-play:v0.2.0`) or reinstall from the template. `ghcr.io/diziwizi/bowerbird-play:v0.2.0` is published for every release if you prefer to track the moving tag.
+The template pins an image tag (`v0.3.0. New releases bump that tag through a template change, so a fresh install always gets the version the template names. An **already-installed** container keeps its own saved copy of the template — when a new version is released, either edit the container's **Repository** field to the new tag (e.g. `ghcr.io/diziwizi/bowerbird-play:v0.3.0`) or reinstall from the template. `ghcr.io/diziwizi/bowerbird-play:v0.3.0` is published for every release if you prefer to track the moving tag.
 
 ## Settings
 
@@ -93,7 +105,7 @@ Run parameters the template adds (`ExtraParams`), all of them used by the tested
 ## Permissions
 
 - **PID 1 is root** (`appliance-supervisor`) — it must bind host devices and drop privileges. Every Punktfunk, Steam, PipeWire and dbus process runs as the internal **`player`** user, uid 1000, which is fixed and cannot be changed (its home, runtime dir and Steam library are built around that uid).
-- `PUID` / `PGID` (default `99` / `100`) map the **`app`** account — the account that owns `/config` and that Phase 2's appliance service will run as. A `PUID`/`PGID` that collides with `player` (1000), root (0) or another account is **refused**: the container still boots, a warning is written to the supervisor log, and the previous ids are kept.
+- `PUID` / `PGID` (default `99` / `100`) map the **`app`** account — the account that owns `/config` and that `appliance-service` runs as. A `PUID`/`PGID` that collides with `player` (1000), root (0) or another account is **refused**: the container still boots, a warning is written to the supervisor log, and the previous ids are kept.
 - `player` is in the `input`, `video`, `render`, `audio` and `games` groups; `/dev/uinput`, `/dev/uhid` and `/dev/input/event*` are `root:input 0660` inside the container.
 - The image has a shell, so **Docker → Console** works and runs as root in the container. `docker exec Bowerbird-Play <cmd>` (container name is case-sensitive; check `docker ps --format '{{.Names}}'`) is the other way in.
 
@@ -128,7 +140,7 @@ Run parameters the template adds (`ExtraParams`), all of them used by the tested
 - **Container log:** Unraid **Docker → Logs** (rotated, 10 MB × 3). The supervisor logs its account mapping, service starts and shutdown there.
 - **Per-service logs:** `/data/logs/` inside the container (root-only, rotated 16 MiB × 3) — one file per service, including the Punktfunk host and the web console.
 - **Console / management health:** `https://<unraid-ip>:47992/` answers `302 → /login`; the management API answers `401` without a bearer token. Both are up as soon as the container is running.
-- **Version:** the template's pinned image tag (see the changelog below) or `docker image inspect ghcr.io/diziwizi/bowerbird-play:v0.2.0`.
+- **Version:** the template's pinned image tag (see the changelog below) or `docker image inspect ghcr.io/diziwizi/bowerbird-play:v0.3.0`.
 
 ## Troubleshooting
 
