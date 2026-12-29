@@ -73,7 +73,7 @@ Download `https://raw.githubusercontent.com/DiziWizi/unraid-templates/main/templ
 
 ### Updates
 
-The template pins an image tag (`v0.3.0. New releases bump that tag through a template change, so a fresh install always gets the version the template names. An **already-installed** container keeps its own saved copy of the template — when a new version is released, either edit the container's **Repository** field to the new tag (e.g. `ghcr.io/diziwizi/bowerbird-play:v0.3.0`) or reinstall from the template. `ghcr.io/diziwizi/bowerbird-play:latest` is published for every release if you prefer to track the moving tag.
+The template pins an image tag (`v0.3.0`). New releases bump that tag through a template change, so a fresh install always gets the version the template names. An **already-installed** container keeps its own saved copy of the template — when a new version is released, either edit the container's **Repository** field to the new tag (e.g. `ghcr.io/diziwizi/bowerbird-play:v0.3.0`) or reinstall from the template. `ghcr.io/diziwizi/bowerbird-play:latest` is published for every release if you prefer to track the moving tag.
 
 ## Settings
 
